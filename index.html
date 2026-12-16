@@ -182,14 +182,15 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
   </div>
   <div class="sec">Segurança</div>
   <div class="rel">
-    <form id="fSenha">
-      <b style="display:block;margin-bottom:6px">Trocar a senha do painel</b>
+    <details><summary style="cursor:pointer;font-weight:600;padding:6px 0;min-height:32px">🔒 Trocar a senha do painel</summary>
+    <form id="fSenha" style="margin-top:8px">
       <input id="sAtual" type="password" placeholder="Senha atual" autocomplete="current-password" style="width:100%;padding:12px;font-size:16px;margin:4px 0;color:var(--txt);background:#123452;border:1px solid var(--linha);border-radius:10px">
       <input id="sNova" type="password" placeholder="Nova senha (mínimo 6)" autocomplete="new-password" style="width:100%;padding:12px;font-size:16px;margin:4px 0;color:var(--txt);background:#123452;border:1px solid var(--linha);border-radius:10px">
       <input id="sConf" type="password" placeholder="Repita a nova senha" autocomplete="new-password" style="width:100%;padding:12px;font-size:16px;margin:4px 0;color:var(--txt);background:#123452;border:1px solid var(--linha);border-radius:10px">
       <div class="erro" id="sMsg"></div>
       <button class="btn" type="submit" style="background:var(--azul);color:#06192c;font-weight:600">Salvar nova senha</button>
     </form>
+    </details>
   </div>
   <button class="sair" id="sair">Sair deste celular</button>
 </main>
@@ -386,7 +387,7 @@ el('fSenha').onsubmit = async e => {
   try {
     const r = await api({ api: 'senha', senha: a, nova: n });
     if (r.erro) { msg.textContent = r.erro; return; }
-    SENHA = n; ls.set('mx_senha', n); el('fSenha').reset(); msg.textContent = ''; aviso('Senha trocada');
+    SENHA = n; ls.set('mx_senha', n); el('fSenha').reset(); msg.textContent = ''; el('fSenha').closest('details').open = false; aviso('Senha trocada');
   } catch (x) { msg.textContent = 'Não consegui salvar. Tente de novo.'; }
 };
 SENHA = ls.get('mx_senha') || '';
