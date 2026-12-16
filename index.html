@@ -125,6 +125,27 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
     <div class="sw"><input type="checkbox" id="cAuto" aria-label="Lâmpada automática"><label for="cAuto"></label></div>
   </div>
 
+  <div class="sec">Ajustes</div>
+  <div class="item">
+    <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></div>
+    <div class="txt"><b>Tempo do garrafão</b><span>Quanto tempo a água sai</span></div>
+    <div class="passo"><button id="tMenos" aria-label="Menos tempo">−</button><div class="v" id="vTempo">—</div><button id="tMais" aria-label="Mais tempo">+</button></div>
+  </div>
+  <div class="item">
+    <div class="ico"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></div>
+    <div class="txt"><b>Valor do Pix</b><span>Preço do garrafão no Pix</span></div>
+    <div class="passo"><button id="pMenos" aria-label="Diminuir valor">−</button><div class="v" id="vPix">—</div><button id="pMais" aria-label="Aumentar valor">+</button></div>
+  </div>
+  <div class="item" style="display:block">
+    <div style="display:flex;align-items:center;gap:14px">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></div>
+      <div class="txt"><b>Bip enquanto a água sai</b><span id="sBip">—</span></div>
+    </div>
+    <div class="bips" id="bips">
+      <button data-m="0">Sem bip</button><button data-m="1">1 por segundo</button><button data-m="2">Duplo</button><button data-m="3">Contínuo</button><button data-m="4">Rápido</button>
+    </div>
+  </div>
+
   <div class="sec" style="display:flex;justify-content:space-between;align-items:center">Hoje <button id="olho" style="background:#123452;color:var(--txt);border:1px solid var(--linha);border-radius:16px;padding:8px 14px;font-size:14px;cursor:pointer">Mostrar valores</button></div>
   <div class="hoje" id="valores">
     <div class="total"><small>Total recebido hoje</small><b id="hT">—</b></div>
@@ -159,27 +180,6 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
     <div class="ult" id="rInfo" style="margin:0"></div>
     <table class="rmes" id="rMes"></table>
   </div>
-  <div class="sec">Ajustes</div>
-  <div class="item">
-    <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></div>
-    <div class="txt"><b>Tempo do garrafão</b><span>Quanto tempo a água sai</span></div>
-    <div class="passo"><button id="tMenos" aria-label="Menos tempo">−</button><div class="v" id="vTempo">—</div><button id="tMais" aria-label="Mais tempo">+</button></div>
-  </div>
-  <div class="item">
-    <div class="ico"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></div>
-    <div class="txt"><b>Valor do Pix</b><span>Preço do garrafão no Pix</span></div>
-    <div class="passo"><button id="pMenos" aria-label="Diminuir valor">−</button><div class="v" id="vPix">—</div><button id="pMais" aria-label="Aumentar valor">+</button></div>
-  </div>
-  <div class="item" style="display:block">
-    <div style="display:flex;align-items:center;gap:14px">
-      <div class="ico"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></div>
-      <div class="txt"><b>Bip enquanto a água sai</b><span id="sBip">—</span></div>
-    </div>
-    <div class="bips" id="bips">
-      <button data-m="0">Sem bip</button><button data-m="1">1 por segundo</button><button data-m="2">Duplo</button><button data-m="3">Contínuo</button><button data-m="4">Rápido</button>
-    </div>
-  </div>
-
   <div class="sec">Segurança</div>
   <div class="rel">
     <form id="fSenha">
