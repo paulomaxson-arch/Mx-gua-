@@ -120,8 +120,8 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
     <button class="pwr" id="bLamp" aria-label="Acender ou apagar a lâmpada">⏻</button>
     <div style="flex-basis:100%;width:100%">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;font-size:13px;color:var(--sub)">
-      <label>Acende às (h)<input id="hLiga" type="number" min="0" max="23" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--linha);background:#0a2440;color:var(--txt)"></label>
-      <label>Apaga às (h)<input id="hDesl" type="number" min="0" max="23" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--linha);background:#0a2440;color:var(--txt)"></label>
+      <label>Acende às<input id="hLiga" type="time" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--linha);background:#0a2440;color:var(--txt)"></label>
+      <label>Apaga às<input id="hDesl" type="time" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--linha);background:#0a2440;color:var(--txt)"></label>
     </div>
     <button id="hSalvarLamp" style="margin-top:10px;width:100%;padding:10px;border:0;border-radius:10px;background:var(--azul);color:#fff;font-size:15px;cursor:pointer">Salvar horários da lâmpada</button>
     </div>
@@ -132,7 +132,7 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
     <div class="sw"><input type="checkbox" id="cAuto" aria-label="Lâmpada automática"><label for="cAuto"></label></div>
     <div style="flex-basis:100%;width:100%">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;font-size:13px;color:var(--sub)">
-      <label>Sensor vale a partir de (h, -1 = sem)<input id="hSens" type="number" min="-1" max="23" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--linha);background:#0a2440;color:var(--txt)"></label>
+      <label>Sensor vale a partir de (vazio = sem)<input id="hSens" type="time" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--linha);background:#0a2440;color:var(--txt)"></label>
       <label>Minutos acesa após movimento<input id="hMin" type="number" min="1" max="60" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--linha);background:#0a2440;color:var(--txt)"></label>
     </div>
     <button id="hSalvarSens" style="margin-top:10px;width:100%;padding:10px;border:0;border-radius:10px;background:var(--azul);color:#fff;font-size:15px;cursor:pointer">Salvar horários do sensor</button>
@@ -303,9 +303,9 @@ function desenhar(){
   el('sBip').textContent = bp >= 0 ? NOMES_BIP[bp] : '—';
   document.querySelectorAll('#bips button').forEach(x => x.classList.toggle('ativo', parseInt(x.dataset.m, 10) === bp));
   if (!(document.activeElement && document.activeElement.tagName === 'INPUT')) {
-    if (p.V10 !== undefined) el('hLiga').value = p.V10;
-    if (p.V11 !== undefined) el('hDesl').value = p.V11;
-    if (p.V12 !== undefined) el('hSens').value = p.V12;
+    if (p.V10 !== undefined) el('hLiga').value = mHM(p.V10);
+    if (p.V11 !== undefined) el('hDesl').value = mHM(p.V11);
+    if (p.V12 !== undefined) el('hSens').value = mHM(p.V12);
     if (p.V13 !== undefined) el('hMin').value = p.V13;
   }
 
@@ -354,11 +354,22 @@ const valor = d => { let v = Math.round((parseFloat(E.pinos.V2 || '2') + d) * 10
 el('tMenos').onclick = () => tempo(-5); el('tMais').onclick = () => tempo(5);
 el('pMenos').onclick = () => valor(-0.5); el('pMais').onclick = () => valor(0.5);
 el('bips').onclick = e => { const b = e.target.closest('button'); if (!b) return; const m = parseInt(b.dataset.m, 10); cmd('V14', m, 'Bip: ' + NOMES_BIP[m]); };
+// "HH:MM" <-> minutos do dia (a placa guarda minutos)
+const pHM = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : NaN; };
+const mHM = n => { n = parseInt(n, 10); return (isNaN(n) || n < 0) ? '' : String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'); };
 function salvarHorarios(campos){
-  const v = {}; for (const k in campos) v[k] = parseInt(el(campos[k]).value, 10);
-  const ok = { V10: [0,23], V11: [0,23], V12: [-1,23], V13: [1,60] };
-  for (const k in v) {
-    if (isNaN(v[k]) || v[k] < ok[k][0] || v[k] > ok[k][1]) { aviso('Horário fora do limite'); return; }
+  const v = {};
+  for (const k in campos) {
+    const raw = el(campos[k]).value;
+    if (k === 'V13') {
+      v[k] = parseInt(raw, 10);
+      if (isNaN(v[k]) || v[k] < 1 || v[k] > 60) { aviso('Minutos entre 1 e 60'); return; }
+    } else if (k === 'V12' && raw === '') {
+      v[k] = -1;
+    } else {
+      v[k] = pHM(raw);
+      if (isNaN(v[k])) { aviso('Preencha o horário'); return; }
+    }
   }
   for (const k in v) cmd(k, v[k], 'Horários salvos');
 }
