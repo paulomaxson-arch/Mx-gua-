@@ -50,6 +50,8 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
 .bips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .bips button{border:1px solid var(--linha);background:#123452;color:var(--txt);border-radius:18px;padding:10px 13px;font-size:14px;cursor:pointer;min-height:44px}
 .bips button.ativo{background:var(--azul);color:#fff;border-color:var(--azul)}
+.oculto .hoje b,.oculto #hist b,.oculto .col .val{filter:blur(9px)}
+.oculto #ult{visibility:hidden}
 .hoje{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .hoje div{background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:12px 14px}
 .hoje small{display:block;color:var(--sub);font-size:13px}
@@ -110,8 +112,8 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
     <div class="sw"><input type="checkbox" id="cAuto" aria-label="Lâmpada automática"><label for="cAuto"></label></div>
   </div>
 
-  <div class="sec">Hoje</div>
-  <div class="hoje">
+  <div class="sec" style="display:flex;justify-content:space-between;align-items:center">Hoje <button id="olho" style="background:#123452;color:var(--txt);border:1px solid var(--linha);border-radius:16px;padding:8px 14px;font-size:14px;cursor:pointer">Mostrar valores</button></div>
+  <div class="hoje" id="valores">
     <div class="total"><small>Total recebido hoje</small><b id="hT">—</b></div>
     <div><small>Moedas</small><b id="hM">—</b></div>
     <div><small>Pix</small><b id="hP">—</b></div>
@@ -295,6 +297,9 @@ el('fLogin').onsubmit = e => { e.preventDefault(); SENHA = el('senha').value.tri
 el('sair').onclick = () => { ls.del('mx_senha'); SENHA = ''; TOK = ''; clearTimeout(timer); tela('login'); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && SENHA) atualizar(); });
 
+const olho = () => { const o = ls.get('mx_ver') !== '1'; document.body.classList.toggle('oculto', o); el('olho').textContent = o ? 'Mostrar valores' : 'Esconder valores'; };
+el('olho').onclick = () => { ls.set('mx_ver', ls.get('mx_ver') === '1' ? '0' : '1'); olho(); };
+olho();
 SENHA = ls.get('mx_senha') || '';
 if (SENHA) { tela('app'); atualizar(); } else tela('login');
 }
