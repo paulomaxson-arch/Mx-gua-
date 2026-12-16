@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06192c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>MX Água</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a5d9c'/%3E%3Cpath d='M32 12C24 24 18 31 18 38a14 14 0 0 0 28 0c0-7-6-14-14-26z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{--azul:#38a8f5;--verde:#2fd37f;--verm:#ff5d62;--cinza:#2b3d52;--txt:#eaf3fb;--sub:#8aa2b8;--fundo:#06192c;--card:#0d2740;--linha:#18395a;--moeda:#f5b82e;--pix:#2fd3b4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+body{margin:0;font:16px/1.45 -apple-system,Segoe UI,Roboto,sans-serif;background:var(--fundo);color:var(--txt);padding-bottom:env(safe-area-inset-bottom)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:radial-gradient(120% 140% at 0 0,#0d7fc9 0,#06192c 70%);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 16px}
+.top{display:flex;justify-content:space-between;align-items:center;max-width:560px;margin:0 auto}
+header h1{margin:0;font-size:22px}
+header a{color:#fff;background:rgba(255,255,255,.18);padding:8px 14px;border-radius:18px;text-decoration:none;font-size:14px}
+main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
+.estado{border-radius:16px;padding:14px 16px;color:#fff;display:flex;align-items:center;gap:12px;margin-bottom:12px;background:#8a96a3}
+.estado.on{background:var(--verde)}.estado.off{background:var(--verm)}
+.estado i{width:14px;height:14px;border-radius:50%;background:#fff;flex:none;opacity:.9}
+.estado.on i{animation:pulso 2s infinite}
+@keyframes pulso{50%{opacity:.35}}
+.estado b{display:block;font-size:17px}.estado span{font-size:13px;opacity:.92}
+.sec{font-size:13px;color:var(--sub);margin:16px 4px 8px;font-weight:600}
+.item{background:var(--card);border:1px solid var(--linha);border-radius:16px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:14px;}
+.ico{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#123452;flex:none}
+.ico svg{width:24px;height:24px;fill:none;stroke:var(--azul);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.item.ligado .ico{background:#0f3d2c}.item.ligado .ico svg{stroke:var(--verde)}
+.txt{flex:1}
+.txt b{display:block;font-size:16px}
+.txt span{display:block;font-size:13px;color:var(--sub);margin-top:2px}
+.pwr{width:56px;height:56px;border-radius:50%;border:0;background:var(--cinza);color:#fff;font-size:24px;cursor:pointer;flex:none;transition:.15s;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.pwr:active{transform:scale(.92)}
+.item.ligado .pwr{background:var(--verde)}
+.pwr.parar{background:var(--verm)!important}
+.pwr.armado{background:#f59e0b!important}
+.sw{position:relative;width:52px;height:30px;flex:none}
+.sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.sw label{position:absolute;inset:0;background:var(--cinza);border-radius:15px;transition:.2s}
+.sw label:after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw input:checked+label{background:var(--verde)}
+.sw input:checked+label:after{left:25px}
+.sw input:focus-visible+label{outline:3px solid #0a5d9c;outline-offset:2px}
+.passo{display:flex;align-items:center;gap:6px;flex:none}
+.passo button{width:44px;height:44px;border-radius:50%;border:1px solid var(--linha);background:#123452;font-size:22px;cursor:pointer;color:var(--azul)}
+.passo .v{min-width:62px;text-align:center;font-weight:700;font-size:17px}
+.bips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.bips button{border:1px solid var(--linha);background:#123452;color:var(--txt);border-radius:18px;padding:10px 13px;font-size:14px;cursor:pointer;min-height:44px}
+.bips button.ativo{background:var(--azul);color:#fff;border-color:var(--azul)}
+.hoje{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hoje div{background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:12px 14px}
+.hoje small{display:block;color:var(--sub);font-size:13px}
+.hoje b{display:block;font-size:22px;margin-top:2px}
+.hoje .total{grid-column:1/-1;background:linear-gradient(135deg,#0d7fc9,#38a8f5);border:0;color:#fff}.hoje .total small{color:#dff0fc}.hoje .total b{font-size:34px}
+.ult{font-size:14px;color:var(--sub);margin:10px 4px 0}
+.graf,.hist{background:var(--card);border:1px solid var(--linha);border-radius:16px;padding:14px}
+.hist div{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px solid var(--linha);font-size:15px}.hist div:last-child{border:0}.hist span{color:var(--sub)}
+.anel{position:relative;width:64px;height:64px;flex:none}.anel svg{position:absolute;inset:0;transform:rotate(-90deg)}.anel .pwr{position:absolute;inset:4px;width:56px;height:56px}
+.alerta{background:var(--verm);color:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-weight:600;display:none}
+.barras{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:150px}
+.col{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center}
+.col .p{background:var(--pix);border-radius:4px 4px 0 0}.col .m{background:var(--moeda)}
+.col small{font-size:12px;color:var(--sub);margin-top:4px}
+.col .val{font-size:11px;color:var(--sub);margin-bottom:2px}
+.leg{display:flex;gap:14px;font-size:13px;color:var(--sub);margin-top:10px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+#login,#token{max-width:380px;margin:40px auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--linha);border-radius:16px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.08);text-align:center}
+.card input{width:100%;padding:14px;font-size:18px;color:var(--txt);background:#123452;border:1px solid var(--linha);border-radius:10px;margin:10px 0;text-align:center}
+.btn{width:100%;padding:14px;font-size:17px;border:0;border-radius:10px;background:var(--azul);color:#fff;cursor:pointer}
+.erro{color:var(--verm);font-size:14px;min-height:18px}
+.sair{display:block;margin:24px auto 0;background:none;border:0;color:var(--sub);font-size:14px;text-decoration:underline;cursor:pointer;padding:10px}
+#aviso{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#eaf3fb;color:#06192c;color:#fff;padding:11px 18px;border-radius:22px;font-size:15px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
+#aviso.on{opacity:.96}
+</style></head><body>
+
+<div id="login" style="display:none"><div class="card">
+  <h2 style="margin:0 0 6px">MX Água</h2>
+  <p style="color:var(--sub);margin:0">Digite a senha do painel</p>
+  <form id="fLogin"><input id="senha" type="password" inputmode="numeric" autocomplete="current-password">
+  <div class="erro" id="erroLogin"></div>
+  <button class="btn" type="submit">Entrar</button></form>
+</div></div>
+
+<div id="app" style="display:none">
+<header><div class="top"><h1>MX Água</h1><a id="lnkRel" href="#" target="_blank" rel="noopener">Relatórios</a></div></header>
+<main>
+  <div class="alerta" id="alerta" role="alert"></div>
+  <div class="estado" id="estado"><i></i><div><b id="eTit">Conectando…</b><span id="eSub">buscando a máquina</span></div></div>
+
+  <div class="sec">Água</div>
+  <div class="item" id="iAgua">
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3C9 7.5 6 10.6 6 14a6 6 0 0 0 12 0c0-3.4-3-6.5-6-11z"/></svg></div>
+    <div class="txt"><b>Água</b><span id="sAgua">—</span></div>
+    <div class="anel"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="none" stroke="#18395a" stroke-width="4"/><circle id="arco" cx="32" cy="32" r="30" fill="none" stroke="#2fd37f" stroke-width="4" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5"/></svg><button class="pwr" id="bAgua" aria-label="Liberar ou parar a água">⏻</button></div>
+  </div>
+
+  <div class="sec">Lâmpada do poste</div>
+  <div class="item" id="iLamp">
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg></div>
+    <div class="txt"><b>Lâmpada</b><span id="sLamp">—</span></div>
+    <button class="pwr" id="bLamp" aria-label="Acender ou apagar a lâmpada">⏻</button>
+  </div>
+  <div class="item">
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></div>
+    <div class="txt"><b>Automática</b><span>Horário e sensor de presença</span></div>
+    <div class="sw"><input type="checkbox" id="cAuto" aria-label="Lâmpada automática"><label for="cAuto"></label></div>
+  </div>
+
+  <div class="sec">Hoje</div>
+  <div class="hoje">
+    <div class="total"><small>Total recebido hoje</small><b id="hT">—</b></div>
+    <div><small>Moedas</small><b id="hM">—</b></div>
+    <div><small>Pix</small><b id="hP">—</b></div>
+    <div><small>Garrafões (aprox.)</small><b id="hG">—</b></div>
+    <div><small>Pix pagos</small><b id="hN">—</b></div>
+  </div>
+  <div class="ult" id="ult"></div>
+
+  <div class="sec">Vendas de hoje</div>
+  <div class="hist" id="hist"><div><span>Nenhuma venda hoje</span></div></div>
+
+  <div class="sec">Últimos 7 dias</div>
+  <div class="graf">
+    <div class="barras" id="barras"></div>
+    <div class="leg"><span><i style="background:var(--moeda)"></i>Moedas</span><span><i style="background:var(--pix)"></i>Pix</span></div>
+  </div>
+
+  <div class="sec">Ajustes</div>
+  <div class="item">
+    <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></div>
+    <div class="txt"><b>Tempo do garrafão</b><span>Quanto tempo a água sai</span></div>
+    <div class="passo"><button id="tMenos" aria-label="Menos tempo">−</button><div class="v" id="vTempo">—</div><button id="tMais" aria-label="Mais tempo">+</button></div>
+  </div>
+  <div class="item">
+    <div class="ico"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></div>
+    <div class="txt"><b>Valor do Pix</b><span>Preço do garrafão no Pix</span></div>
+    <div class="passo"><button id="pMenos" aria-label="Diminuir valor">−</button><div class="v" id="vPix">—</div><button id="pMais" aria-label="Aumentar valor">+</button></div>
+  </div>
+  <div class="item" style="display:block">
+    <div style="display:flex;align-items:center;gap:14px">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></div>
+      <div class="txt"><b>Bip enquanto a água sai</b><span id="sBip">—</span></div>
+    </div>
+    <div class="bips" id="bips">
+      <button data-m="0">Sem bip</button><button data-m="1">1 por segundo</button><button data-m="2">Duplo</button><button data-m="3">Contínuo</button><button data-m="4">Rápido</button>
+    </div>
+  </div>
+  <button class="sair" id="sair">Sair deste celular</button>
+</main>
+</div>
+<div id="aviso" role="status"></div>
+
+<script>
+{
+const API = 'https://script.google.com/macros/s/AKfycbxGdQicGdzrwZEoTW5J-PPZiK1D3o07OmXk-wj0O59ALA9tmHHaNA0LCiwjPCfDNKwn/exec';
+const BL = 'https://blynk.cloud/external/api/';
+const NOMES_BIP = ['Sem bip','Bip curto a cada segundo','Bip duplo','Apito contínuo','Bip rápido'];
+let fim = 0, avisou = 0;
+function anel(tot){ const r = fim ? Math.max(0, (fim - Date.now()) / 1000) : 0; el('arco').style.strokeDashoffset = 188.5 * (1 - Math.min(1, r / tot)); if (fim) el('sAgua').textContent = 'Saindo água · faltam ' + Math.ceil(r) + ' s'; }
+setInterval(() => { if (fim) anel(parseFloat(E.pinos.V1) || 45); }, 250);
+let SENHA = '', TOK = '', E = { pinos: {}, online: null }, H = null, timer = null, ultHoje = 0, pend = {}, armado = 0;
+const el = i => document.getElementById(i);
+const R = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
+const ls = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }, del(k){ try { localStorage.removeItem(k); } catch(e){} } };
+function aviso(t){ const a = el('aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(a._t); a._t = setTimeout(() => a.classList.remove('on'), 2200); }
+function tela(q){ ['login','app'].forEach(x => el(x).style.display = x === q ? 'block' : 'none'); }
+function quando(ms){
+  const m = Math.round((Date.now() - ms) / 60000);
+  if (m < 1) return 'agora há pouco'; if (m < 60) return 'há ' + m + ' min';
+  const h = Math.floor(m / 60); if (h < 24) return 'há ' + h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
+  return 'há ' + Math.floor(h / 24) + ' dia(s)';
+}
+el('lnkRel').href = API + '?p=relatorios';
+
+async function api(params){
+  const r = await fetch(API + '?' + new URLSearchParams(params));
+  return r.json();
+}
+
+async function atualizar(){
+  clearTimeout(timer);
+  try {
+    if (!TOK || Date.now() - ultHoje > 60000) {
+      const r = await api({ api: 'estado', senha: SENHA, hoje: '1' });
+      if (r.erro) { ls.del('mx_senha'); tela('login'); el('erroLogin').textContent = r.erro; return; }
+      if (r.semToken) { tela('login'); el('erroLogin').textContent = 'Falta colar o código do Blynk no painel antigo.'; return; }
+      ls.set('mx_senha', SENHA); tela('app');
+      TOK = r.tok || TOK; ultHoje = Date.now(); H = r.hoje || H;
+      aplicar(r.pinos, r.online);
+    } else {
+      const q = 'token=' + encodeURIComponent(TOK);
+      const [on, j] = await Promise.all([
+        fetch(BL + 'isHardwareConnected?' + q).then(x => x.text()),
+        fetch(BL + 'get?' + q + '&V1&V2&V5&V6&V7&V8&V9&V14').then(x => x.json())
+      ]);
+      const p = {}; for (const k in j) p[k] = String(Array.isArray(j[k]) ? j[k][0] : j[k]);
+      aplicar(p, on.trim() === 'true');
+    }
+    desenhar();
+    timer = setTimeout(atualizar, 2000);
+  } catch (e) {
+    E.online = null; desenhar();
+    timer = setTimeout(atualizar, 5000);
+  }
+}
+function aplicar(pinos, online){
+  const agora = Date.now();
+  if (online) ls.set('mx_visto', String(agora));
+  E.online = online;
+  for (const k in pinos) if (!pend[k] || agora > pend[k]) E.pinos[k] = pinos[k];
+}
+
+function desenhar(){
+  const p = E.pinos;
+  const est = el('estado');
+  est.classList.toggle('on', E.online === true); est.classList.toggle('off', E.online === false);
+  if (E.online === true) { el('eTit').textContent = 'Máquina online'; el('eSub').textContent = 'Funcionando normalmente'; }
+  else if (E.online === false) { const v = Number(ls.get('mx_visto')); el('eTit').textContent = 'Máquina offline'; el('eSub').textContent = v ? 'Última conexão ' + quando(v) : 'Sem sinal da máquina'; }
+  else { el('eTit').textContent = 'Sem conexão'; el('eSub').textContent = 'Verifique a internet do celular'; }
+
+  const st = p.V5 || 'Parada', saindo = st.indexOf('Liberando') === 0;
+  const mr = st.match(/faltam (\d+)/), tot = parseFloat(p.V1) || 45;
+  if (saindo && mr) { fim = Date.now() + parseInt(mr[1], 10) * 1000; }
+  if (!saindo) fim = 0;
+  anel(tot);
+  const al = el('alerta');
+  if (E.online === false && avisou !== 1) { avisou = 1; try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (x) {} }
+  if (E.online === true) avisou = 0;
+  al.style.display = E.online === false ? 'block' : 'none';
+  al.textContent = 'Atenção: a máquina está sem internet. Pix e app não funcionam até ela voltar.';
+  el('iAgua').classList.toggle('ligado', saindo);
+  const b = el('bAgua');
+  b.classList.toggle('parar', saindo); b.classList.toggle('armado', !saindo && Date.now() < armado);
+  b.textContent = saindo ? '■' : '⏻';
+  el('sAgua').textContent = saindo ? st.replace('Liberando agua', 'Saindo água') : (Date.now() < armado ? 'Toque de novo para liberar' : (st.indexOf('credito') >= 0 ? st : 'Parada · toque 2 vezes para liberar'));
+  const lamp = p.V8 === '1';
+  el('iLamp').classList.toggle('ligado', lamp); el('sLamp').textContent = lamp ? 'Acesa' : 'Apagada';
+  el('cAuto').checked = p.V9 === '1';
+  el('vTempo').textContent = p.V1 ? Math.round(parseFloat(p.V1)) + ' s' : '—';
+  el('vPix').textContent = p.V2 ? R(parseFloat(p.V2)) : '—';
+  const bp = p.V14 !== undefined && p.V14 !== '' ? parseInt(p.V14, 10) : -1;
+  el('sBip').textContent = bp >= 0 ? NOMES_BIP[bp] : '—';
+  document.querySelectorAll('#bips button').forEach(x => x.classList.toggle('ativo', parseInt(x.dataset.m, 10) === bp));
+
+  if (H) {
+    el('hM').textContent = R(H.moedas); el('hP').textContent = R(H.pix); el('hT').textContent = R(H.moedas + H.pix);
+    el('hN').textContent = H.nPix;
+    const t = parseFloat(p.V1) || 45; el('hG').textContent = Math.round((H.segundos || 0) / t * 10) / 10;
+    const ul = H.ultimas || [];
+    el('hist').innerHTML = ul.length ? ul.map(v => '<div><span>' + new Date(v[0]).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' · ' + (v[1] === 'pix' ? 'Pix' : v[1] === 'moeda' ? 'Moedas' : 'App') + '</span><b>' + R(v[2]) + '</b></div>').join('') : '<div><span>Nenhuma venda hoje</span></div>';
+    el('ult').textContent = H.ultima ? 'Última venda: ' + R(H.ultima.valor) + ' ' + (H.ultima.tipo === 'pix' ? 'no Pix' : H.ultima.tipo === 'moeda' ? 'em moedas' : 'pelo app') + ', ' + quando(H.ultima.t) : 'Nenhuma venda nos últimos 7 dias';
+    const sem = H.semana || [], max = Math.max(1, ...sem.map(d => d[1] + d[2]));
+    const nomes = ['dom','seg','ter','qua','qui','sex','sáb'];
+    el('barras').innerHTML = sem.map(d => {
+      const dt = new Date(d[0] + 'T12:00:00'), tot = d[1] + d[2];
+      return '<div class="col"><div class="val">' + (tot ? Math.round(tot) : '') + '</div>' +
+        '<div class="p" style="height:' + (d[2] / max * 100) + '%"></div><div class="m" style="height:' + (d[1] / max * 100) + '%"></div>' +
+        '<small>' + nomes[dt.getDay()] + '</small></div>';
+    }).join('');
+  }
+}
+
+async function cmd(pino, valor, texto){
+  E.pinos[pino] = String(valor); pend[pino] = Date.now() + 4000;
+  if (pino === 'V0') { E.pinos.V5 = 'Liberando agua'; pend.V5 = Date.now() + 4000; }
+  if (pino === 'V4') { E.pinos.V5 = 'Parada'; pend.V5 = Date.now() + 4000; }
+  desenhar(); aviso(texto);
+  try {
+    const r = await fetch(BL + 'update?token=' + encodeURIComponent(TOK) + '&' + pino + '=' + encodeURIComponent(valor));
+    if (!r.ok) throw 0;
+  } catch (e) {
+    try { const r = await api({ api: 'cmd', senha: SENHA, pino: pino, valor: valor }); if (r.erro) throw r.erro; }
+    catch (x) { pend[pino] = 0; aviso('Não foi possível enviar. Tente de novo.'); }
+  }
+}
+
+el('bAgua').onclick = () => {
+  const saindo = (E.pinos.V5 || '').indexOf('Liberando') === 0;
+  if (saindo) { cmd('V4', 1, 'Água parada'); return; }
+  if (Date.now() < armado) { armado = 0; cmd('V0', 1, 'Água liberada'); }
+  else { armado = Date.now() + 4000; desenhar(); setTimeout(desenhar, 4100); }
+};
+el('bLamp').onclick = () => { const l = E.pinos.V8 === '1'; cmd('V8', l ? 0 : 1, l ? 'Lâmpada apagada' : 'Lâmpada acesa'); };
+el('cAuto').onchange = e => cmd('V9', e.target.checked ? 1 : 0, e.target.checked ? 'Automático ligado' : 'Automático desligado');
+const tempo = d => { let t = Math.round(parseFloat(E.pinos.V1 || '45')) + d; t = Math.min(300, Math.max(5, t)); cmd('V1', t, 'Tempo: ' + t + ' s'); };
+const valor = d => { let v = Math.round((parseFloat(E.pinos.V2 || '2') + d) * 100) / 100; v = Math.min(20, Math.max(0.5, v)); cmd('V2', v.toFixed(2), 'Pix: ' + R(v)); };
+el('tMenos').onclick = () => tempo(-5); el('tMais').onclick = () => tempo(5);
+el('pMenos').onclick = () => valor(-0.5); el('pMais').onclick = () => valor(0.5);
+el('bips').onclick = e => { const b = e.target.closest('button'); if (!b) return; const m = parseInt(b.dataset.m, 10); cmd('V14', m, 'Bip: ' + NOMES_BIP[m]); };
+el('fLogin').onsubmit = e => { e.preventDefault(); SENHA = el('senha').value.trim(); el('erroLogin').textContent = 'Verificando…'; TOK = ''; atualizar(); };
+el('sair').onclick = () => { ls.del('mx_senha'); SENHA = ''; TOK = ''; clearTimeout(timer); tela('login'); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && SENHA) atualizar(); });
+
+SENHA = ls.get('mx_senha') || '';
+if (SENHA) { tela('app'); atualizar(); } else tela('login');
+}
+</script>
+</body></html>
