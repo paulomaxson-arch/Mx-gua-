@@ -294,7 +294,7 @@ function desenhar(){
     el('hN').textContent = H.nPix;
     const t = parseFloat(p.V1) || 45; el('hG').textContent = Math.round((H.segundos || 0) / t * 10) / 10;
     const ul = H.ultimas || [];
-    el('hist').innerHTML = ul.length ? ul.map(v => '<div><span>' + new Date(v[0]).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' · ' + (v[1] === 'pix' ? 'Pix' : v[1] === 'moeda' ? 'Moedas' : 'App') + (/^https:\/\/drive\.google\.com\//.test(v[4] || '') ? ' · <a href="' + v[4] + '" target="_blank" rel="noopener" style="color:var(--azul)">📷 foto</a>' : '') + '</span><b>' + R(v[2]) + '</b></div>').join('') : '<div><span>Nenhuma venda hoje</span></div>';
+    el('hist').innerHTML = ul.length ? ul.map(v => '<div><span>' + new Date(v[0]).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' · ' + (v[1] === 'pix' ? 'Pix' : v[1] === 'moeda' ? 'Moedas' : 'App') + (/^https:\/\/drive\.google\.com\//.test(v[4] || '') ? ' · <a href="' + v[4] + '" target="_blank" rel="noopener" style="color:var(--azul)">📷 foto</a>' : ' · <span style="color:var(--sub)">📷 sem foto</span>') + '</span><b>' + R(v[2]) + '</b></div>').join('') : '<div><span>Nenhuma venda hoje</span></div>';
     el('ult').textContent = H.ultima ? 'Última venda: ' + R(H.ultima.valor) + ' ' + (H.ultima.tipo === 'pix' ? 'no Pix' : H.ultima.tipo === 'moeda' ? 'em moedas' : 'pelo app') + ', ' + quando(H.ultima.t) : 'Nenhuma venda nos últimos 7 dias';
     const sem = H.semana || [], max = Math.max(1, ...sem.map(d => d[1] + d[2]));
     const nomes = ['dom','seg','ter','qua','qui','sex','sáb'];
