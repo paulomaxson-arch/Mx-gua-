@@ -52,6 +52,19 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
 .bips button.ativo{background:var(--azul);color:#fff;border-color:var(--azul)}
 .oculto .hoje b,.oculto #hist b,.oculto .col .val{filter:blur(9px)}
 .oculto #ult{visibility:hidden}
+.rel{background:var(--card);border:1px solid var(--linha);border-radius:16px;padding:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chips button{border:1px solid var(--linha);background:#123452;color:var(--txt);border-radius:18px;padding:9px 13px;font-size:14px;cursor:pointer;min-height:40px}
+.chips button.ativo{background:var(--azul);color:#06192c;border-color:var(--azul);font-weight:600}
+.rtot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rtot div{background:#123452;border-radius:12px;padding:10px 12px}
+.rtot small{display:block;color:var(--sub);font-size:12px}.rtot b{font-size:19px}
+.rtot .g{grid-column:1/-1}.rtot .g b{font-size:28px}
+.divb{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#123452;margin:12px 0 6px}
+.rmes{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}
+.rmes td,.rmes th{padding:7px 4px;border-bottom:1px solid var(--linha);text-align:right}.rmes td:first-child,.rmes th:first-child{text-align:left}
+.rmes th{color:var(--sub);font-weight:600;font-size:12px}
+.oculto .rtot b,.oculto .rmes td+td,.oculto #rInfo{filter:blur(9px)}
 .hoje{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .hoje div{background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:12px 14px}
 .hoje small{display:block;color:var(--sub);font-size:13px}
@@ -131,6 +144,21 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
     <div class="leg"><span><i style="background:var(--moeda)"></i>Moedas</span><span><i style="background:var(--pix)"></i>Pix</span></div>
   </div>
 
+
+  <div class="sec">Relatório de recebimentos</div>
+  <div class="rel">
+    <div class="chips" id="chips"><button data-p="hoje" class="ativo">Hoje</button><button data-p="ontem">Ontem</button><button data-p="7">7 dias</button><button data-p="mes">Este mês</button><button data-p="mesant">Mês passado</button><button data-p="ano">Este ano</button></div>
+    <div class="rtot">
+      <div class="g"><small>Total recebido</small><b id="rT">—</b></div>
+      <div><small>Moedas</small><b id="rM">—</b></div>
+      <div><small>Pix</small><b id="rP">—</b></div>
+      <div><small>Vendas</small><b id="rN">—</b></div>
+      <div><small>Liberado pelo app</small><b id="rA">—</b></div>
+    </div>
+    <div class="divb"><div id="dM" style="background:var(--moeda)"></div><div id="dP" style="background:var(--pix)"></div></div>
+    <div class="ult" id="rInfo" style="margin:0"></div>
+    <table class="rmes" id="rMes"></table>
+  </div>
   <div class="sec">Ajustes</div>
   <div class="item">
     <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></div>
@@ -150,6 +178,18 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
     <div class="bips" id="bips">
       <button data-m="0">Sem bip</button><button data-m="1">1 por segundo</button><button data-m="2">Duplo</button><button data-m="3">Contínuo</button><button data-m="4">Rápido</button>
     </div>
+  </div>
+
+  <div class="sec">Segurança</div>
+  <div class="rel">
+    <form id="fSenha">
+      <b style="display:block;margin-bottom:6px">Trocar a senha do painel</b>
+      <input id="sAtual" type="password" placeholder="Senha atual" autocomplete="current-password" style="width:100%;padding:12px;font-size:16px;margin:4px 0;color:var(--txt);background:#123452;border:1px solid var(--linha);border-radius:10px">
+      <input id="sNova" type="password" placeholder="Nova senha (mínimo 6)" autocomplete="new-password" style="width:100%;padding:12px;font-size:16px;margin:4px 0;color:var(--txt);background:#123452;border:1px solid var(--linha);border-radius:10px">
+      <input id="sConf" type="password" placeholder="Repita a nova senha" autocomplete="new-password" style="width:100%;padding:12px;font-size:16px;margin:4px 0;color:var(--txt);background:#123452;border:1px solid var(--linha);border-radius:10px">
+      <div class="erro" id="sMsg"></div>
+      <button class="btn" type="submit" style="background:var(--azul);color:#06192c;font-weight:600">Salvar nova senha</button>
+    </form>
   </div>
   <button class="sair" id="sair">Sair deste celular</button>
 </main>
@@ -190,7 +230,7 @@ async function atualizar(){
       const r = await api({ api: 'estado', senha: SENHA, hoje: '1' });
       if (r.erro) { ls.del('mx_senha'); tela('login'); el('erroLogin').textContent = r.erro; return; }
       if (r.semToken) { tela('login'); el('erroLogin').textContent = 'Falta colar o código do Blynk no painel antigo.'; return; }
-      ls.set('mx_senha', SENHA); tela('app');
+      if (!ls.get('mx_senha')) setTimeout(relatorio, 100); ls.set('mx_senha', SENHA); tela('app');
       TOK = r.tok || TOK; ultHoje = Date.now(); H = r.hoje || H;
       aplicar(r.pinos, r.online);
     } else {
@@ -300,8 +340,57 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && SE
 const olho = () => { const o = ls.get('mx_ver') !== '1'; document.body.classList.toggle('oculto', o); el('olho').textContent = o ? 'Mostrar valores' : 'Esconder valores'; };
 el('olho').onclick = () => { ls.set('mx_ver', ls.get('mx_ver') === '1' ? '0' : '1'); olho(); };
 olho();
+
+let per = 'hoje';
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function intervalo(){
+  const h = new Date(); let de = new Date(h), ate = new Date(h);
+  if (per === 'ontem') { de.setDate(h.getDate() - 1); ate = new Date(de); }
+  else if (per === '7') de.setDate(h.getDate() - 6);
+  else if (per === 'mes') de = new Date(h.getFullYear(), h.getMonth(), 1);
+  else if (per === 'mesant') { de = new Date(h.getFullYear(), h.getMonth() - 1, 1); ate = new Date(h.getFullYear(), h.getMonth(), 0); }
+  else if (per === 'ano') de = new Date(h.getFullYear(), 0, 1);
+  return [ymd(de), ymd(ate)];
+}
+async function relatorio(){
+  if (!SENHA) return;
+  const [de, ate] = intervalo();
+  el('rInfo').textContent = 'Carregando…';
+  try {
+    const r = await api({ api: 'dados', senha: SENHA, de: de, ate: ate });
+    if (r.erro) { el('rInfo').textContent = r.erro; return; }
+    let m = 0, p = 0, nm = 0, np = 0, na = 0; const meses = {};
+    (r.vendas || []).forEach(v => {
+      const k = ymd(new Date(v[0])).slice(0, 7); meses[k] = meses[k] || { m: 0, p: 0 };
+      if (v[1] === 'moeda') { m += v[2]; nm++; meses[k].m += v[2]; }
+      else if (v[1] === 'pix') { p += v[2]; np++; meses[k].p += v[2]; }
+      else na++;
+    });
+    const t = m + p;
+    el('rT').textContent = R(t); el('rM').textContent = R(m); el('rP').textContent = R(p);
+    el('rN').textContent = nm + np; el('rA').textContent = na + 'x';
+    el('dM').style.width = (t ? m / t * 100 : 0) + '%'; el('dP').style.width = (t ? p / t * 100 : 0) + '%';
+    el('rInfo').textContent = t ? 'Moedas ' + Math.round(m / t * 100) + '% · Pix ' + Math.round(p / t * 100) + '% · ' + de.split('-').reverse().join('/') + ' a ' + ate.split('-').reverse().join('/') : 'Nenhuma venda neste período';
+    const nomes = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'], ks = Object.keys(meses).sort().reverse();
+    el('rMes').innerHTML = ks.length > 1 ? '<tr><th>Mês</th><th>Moedas</th><th>Pix</th><th>Total</th></tr>' + ks.map(k => '<tr><td>' + nomes[+k.slice(5) - 1] + '/' + k.slice(2, 4) + '</td><td>' + R(meses[k].m) + '</td><td>' + R(meses[k].p) + '</td><td><b>' + R(meses[k].m + meses[k].p) + '</b></td></tr>').join('') : '';
+  } catch (e) { el('rInfo').textContent = 'Não consegui carregar o relatório.'; }
+}
+el('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; per = b.dataset.p; document.querySelectorAll('#chips button').forEach(x => x.classList.toggle('ativo', x === b)); relatorio(); };
+setInterval(() => { if (SENHA && !document.hidden) relatorio(); }, 120000);
+el('fSenha').onsubmit = async e => {
+  e.preventDefault();
+  const a = el('sAtual').value.trim(), n = el('sNova').value.trim(), c = el('sConf').value.trim(), msg = el('sMsg');
+  if (n.length < 6) { msg.textContent = 'A nova senha precisa ter pelo menos 6 caracteres.'; return; }
+  if (n !== c) { msg.textContent = 'As duas senhas novas não são iguais.'; return; }
+  msg.textContent = 'Salvando…';
+  try {
+    const r = await api({ api: 'senha', senha: a, nova: n });
+    if (r.erro) { msg.textContent = r.erro; return; }
+    SENHA = n; ls.set('mx_senha', n); el('fSenha').reset(); msg.textContent = ''; aviso('Senha trocada');
+  } catch (x) { msg.textContent = 'Não consegui salvar. Tente de novo.'; }
+};
 SENHA = ls.get('mx_senha') || '';
-if (SENHA) { tela('app'); atualizar(); } else tela('login');
+if (SENHA) { tela('app'); atualizar(); relatorio(); } else tela('login');
 }
 </script>
 </body></html>
