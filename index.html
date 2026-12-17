@@ -238,32 +238,41 @@ async function api(params){
   return r.json();
 }
 
+// Estado da máquina: direto no Blynk (rápido). O Google só traz as vendas, em segundo plano.
+let carregandoHoje = false;
+async function carregarHoje(){
+  if (carregandoHoje) return; carregandoHoje = true;
+  try {
+    const r = await api({ api: 'estado', senha: SENHA, hoje: '1' });
+    if (r.erro) { ls.del('mx_senha'); clearTimeout(timer); tela('login'); el('erroLogin').textContent = r.erro; return; }
+    if (r.semToken) { clearTimeout(timer); tela('login'); el('erroLogin').textContent = 'Falta colar o código do Blynk no painel antigo.'; return; }
+    if (!ls.get('mx_senha')) setTimeout(relatorio, 100); ls.set('mx_senha', SENHA); tela('app');
+    const primeira = !TOK;
+    TOK = r.tok || TOK; ultHoje = Date.now(); H = r.hoje || H;
+    if (primeira) { aplicar(r.pinos, r.online); desenhar(); atualizar(); } else desenhar();
+  } catch (e) { ultHoje = Date.now() - 45000; }
+  finally { carregandoHoje = false; }
+}
 async function atualizar(){
   clearTimeout(timer);
+  if (!TOK) { carregarHoje(); timer = setTimeout(atualizar, 3000); return; }
+  if (Date.now() - ultHoje > 60000) carregarHoje();
   try {
-    if (!TOK || Date.now() - ultHoje > 60000) {
-      const r = await api({ api: 'estado', senha: SENHA, hoje: '1' });
-      if (r.erro) { ls.del('mx_senha'); tela('login'); el('erroLogin').textContent = r.erro; return; }
-      if (r.semToken) { tela('login'); el('erroLogin').textContent = 'Falta colar o código do Blynk no painel antigo.'; return; }
-      if (!ls.get('mx_senha')) setTimeout(relatorio, 100); ls.set('mx_senha', SENHA); tela('app');
-      TOK = r.tok || TOK; ultHoje = Date.now(); H = r.hoje || H;
-      aplicar(r.pinos, r.online);
-    } else {
-      const q = 'token=' + encodeURIComponent(TOK);
-      const [on, j] = await Promise.all([
-        fetch(BL + 'isHardwareConnected?' + q).then(x => x.text()),
-        fetch(BL + 'get?' + q + '&V1&V2&V5&V6&V7&V8&V9&V10&V11&V12&V13&V14').then(x => x.json())
-      ]);
-      const p = {}; for (const k in j) p[k] = String(Array.isArray(j[k]) ? j[k][0] : j[k]);
-      aplicar(p, on.trim() === 'true');
-    }
+    const q = 'token=' + encodeURIComponent(TOK);
+    const [on, j] = await Promise.all([
+      fetch(BL + 'isHardwareConnected?' + q, { cache: 'no-store' }).then(x => x.text()),
+      fetch(BL + 'get?' + q + '&V1&V2&V5&V6&V7&V8&V9&V10&V11&V12&V13&V14', { cache: 'no-store' }).then(x => x.json())
+    ]);
+    const p = {}; for (const k in j) p[k] = String(Array.isArray(j[k]) ? j[k][0] : j[k]);
+    aplicar(p, on.trim() === 'true');
     desenhar();
-    timer = setTimeout(atualizar, 2000);
+    timer = setTimeout(atualizar, document.hidden ? 10000 : 1500);
   } catch (e) {
     E.online = null; desenhar();
-    timer = setTimeout(atualizar, 5000);
+    timer = setTimeout(atualizar, 4000);
   }
 }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && SENHA) atualizar(); });
 function aplicar(pinos, online){
   const agora = Date.now();
   if (online) ls.set('mx_visto', String(agora));
@@ -327,23 +336,41 @@ function desenhar(){
   }
 }
 
+async function enviar(pino, valor){
+  try {
+    const r = await fetch(BL + 'update?token=' + encodeURIComponent(TOK) + '&' + pino + '=' + encodeURIComponent(valor), { cache: 'no-store' });
+    if (!r.ok) throw 0;
+  } catch (e) {
+    const r = await api({ api: 'cmd', senha: SENHA, pino: pino, valor: valor }); if (r.erro) throw r.erro;
+  }
+}
 async function cmd(pino, valor, texto){
   E.pinos[pino] = String(valor); pend[pino] = Date.now() + 4000;
   if (pino === 'V0') { E.pinos.V5 = 'Liberando agua'; pend.V5 = Date.now() + 4000; }
-  if (pino === 'V4') { E.pinos.V5 = 'Parada'; pend.V5 = Date.now() + 4000; }
   desenhar(); aviso(texto);
   try {
-    const r = await fetch(BL + 'update?token=' + encodeURIComponent(TOK) + '&' + pino + '=' + encodeURIComponent(valor));
-    if (!r.ok) throw 0;
-  } catch (e) {
-    try { const r = await api({ api: 'cmd', senha: SENHA, pino: pino, valor: valor }); if (r.erro) throw r.erro; }
-    catch (x) { pend[pino] = 0; aviso('Não foi possível enviar. Tente de novo.'); }
+    await enviar(pino, valor);
+    // botões de apertar (liberar/parar): volta o pino a 0 para o próximo toque sempre chegar
+    if (pino === 'V0' || pino === 'V4') setTimeout(() => enviar(pino, 0).catch(() => {}), 400);
+  } catch (x) { pend[pino] = 0; aviso('Não foi possível enviar. Tente de novo.'); return; }
+  setTimeout(atualizar, 600);
+}
+// Parar: não finge que parou. Confere com a máquina e manda de novo se ainda estiver saindo.
+async function parar(){
+  pend.V5 = 0; aviso('Parando a água…');
+  el('sAgua').textContent = 'Parando…';
+  for (let i = 0; i < 3; i++) {
+    try { await enviar('V4', 1); setTimeout(() => enviar('V4', 0).catch(() => {}), 400); } catch (e) {}
+    await new Promise(r => setTimeout(r, 2500));
+    await atualizar();
+    if ((E.pinos.V5 || '').indexOf('Liberando') !== 0) { aviso('Água parada'); return; }
   }
+  aviso('A máquina não confirmou. Use o botão Parar do Blynk ou desligue a contatora.');
 }
 
 el('bAgua').onclick = () => {
-  const saindo = (E.pinos.V5 || '').indexOf('Liberando') === 0;
-  if (saindo) { cmd('V4', 1, 'Água parada'); return; }
+  const saindo = (E.pinos.V5 || '').indexOf('Liberando') === 0 || fim > Date.now();
+  if (saindo || !E.pinos.V5) { parar(); return; }
   if (Date.now() < armado) { armado = 0; cmd('V0', 1, 'Água liberada'); }
   else { armado = Date.now() + 4000; desenhar(); setTimeout(desenhar, 4100); }
 };
