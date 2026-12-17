@@ -272,7 +272,6 @@ async function atualizar(){
     timer = setTimeout(atualizar, 4000);
   }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && SENHA) atualizar(); });
 function aplicar(pinos, online){
   const agora = Date.now();
   if (online) ls.set('mx_visto', String(agora));
