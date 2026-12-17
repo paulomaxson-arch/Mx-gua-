@@ -254,7 +254,7 @@ async function carregarHoje(){
   } catch (e) { ultHoje = Date.now() - 45000; }
   finally { carregandoHoje = false; }
 }
-let DIRETO = true, falhasDireto = 0, ultErro = '';
+let ultCmd = 0, DIRETO = true, falhasDireto = 0, ultErro = '';
 function diag(){ const d = el('diag'); if (d) d.textContent = 'Conexão: ' + (DIRETO ? 'direta no Blynk' : 'pelo Google (mais lenta)') + (ultErro ? ' · ' + ultErro : ''); }
 async function atualizar(){
   clearTimeout(timer);
@@ -269,7 +269,7 @@ async function atualizar(){
       ]);
       const p = {}; for (const k in j) p[k] = String(Array.isArray(j[k]) ? j[k][0] : j[k]);
       aplicar(p, on.trim() === 'true'); falhasDireto = 0; ultErro = '';
-      if (!E.horas || Date.now() - E.horas > 30000) {   // horários da lâmpada mudam pouco
+      if (!E.horas || Date.now() - E.horas > 300000) {   // horários da lâmpada mudam pouco
         E.horas = Date.now();
         fetch(BL + 'get?' + q + '&V10&V11&V12&V13', { cache: 'no-store' }).then(x => x.ok ? x.json() : {}).then(h => { for (const k in h) E.pinos[k] = String(Array.isArray(h[k]) ? h[k][0] : h[k]); }).catch(() => {});
       }
@@ -280,7 +280,9 @@ async function atualizar(){
       aplicar(r.pinos, r.online); ultErro = '';
     }
     desenhar(); diag();
-    timer = setTimeout(atualizar, document.hidden ? 10000 : (DIRETO ? 1500 : 2500));
+    // economia de mensagens do Blynk: rápido só com água saindo ou logo após um comando; escondida, não consulta
+    const ativo = (E.pinos.V5 || '').indexOf('Liberando') === 0 || Date.now() - ultCmd < 60000;
+    if (!document.hidden) timer = setTimeout(atualizar, ativo ? 2000 : 10000);
   } catch (e) {
     ultErro = 'falha: ' + (e && e.message ? e.message : e);
     if (DIRETO && ++falhasDireto >= 2) { DIRETO = false; ultErro = 'Blynk direto bloqueado, usando Google'; }
@@ -362,6 +364,7 @@ async function enviar(pino, valor){
   }
 }
 async function cmd(pino, valor, texto){
+  ultCmd = Date.now();
   E.pinos[pino] = String(valor); pend[pino] = Date.now() + 4000;
   if (pino === 'V0') { E.pinos.V5 = 'Liberando agua'; pend.V5 = Date.now() + 4000; }
   desenhar(); aviso(texto);
@@ -374,9 +377,10 @@ async function cmd(pino, valor, texto){
 }
 // Parar: não finge que parou. Confere com a máquina e manda de novo se ainda estiver saindo.
 async function parar(){
+  ultCmd = Date.now();
   pend.V5 = 0; aviso('Parando a água…');
   el('sAgua').textContent = 'Parando…';
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     try { await enviar('V4', 1); setTimeout(() => enviar('V4', 0).catch(() => {}), 400); } catch (e) {}
     await new Promise(r => setTimeout(r, 2500));
     await atualizar();
