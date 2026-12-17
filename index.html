@@ -209,6 +209,14 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
   <button class="sair" id="sair">Sair deste celular</button>
 </main>
 </div>
+<div id="vFoto" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99;align-items:center;justify-content:center;flex-direction:column;padding:16px">
+  <img id="vImg" alt="Foto da venda" style="max-width:100%;max-height:80vh;border-radius:10px;background:#111">
+  <div id="vMsg" style="color:#fff;font-size:14px;margin-top:10px;text-align:center"></div>
+  <div style="display:flex;gap:10px;margin-top:12px">
+    <a id="vDrive" target="_blank" rel="noopener" style="color:#fff;background:rgba(255,255,255,.2);padding:9px 14px;border-radius:18px;text-decoration:none;font-size:14px">Abrir no Drive</a>
+    <button id="vFechar" style="border:0;background:#fff;color:#06192c;padding:9px 16px;border-radius:18px;font-size:14px;cursor:pointer">Fechar</button>
+  </div>
+</div>
 <div id="diag" style="text-align:center;font-size:12px;color:#8a97a5;margin:10px 0 24px"></div>
 <div id="aviso" role="status"></div>
 
@@ -340,7 +348,7 @@ function desenhar(){
     el('hN').textContent = H.nPix;
     const t = parseFloat(p.V1) || 45; el('hG').textContent = Math.round((H.segundos || 0) / t * 10) / 10;
     const ul = H.ultimas || [];
-    el('hist').innerHTML = ul.length ? ul.map(v => '<div><span>' + new Date(v[0]).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' · ' + (v[1] === 'pix' ? 'Pix' : v[1] === 'moeda' ? 'Moedas' : 'App') + (/^https:\/\/drive\.google\.com\//.test(v[4] || '') ? ' · <a href="' + v[4] + '" target="_blank" rel="noopener" style="color:var(--azul)">📷 foto</a>' : ' · <span style="color:var(--sub)">📷 sem foto</span>') + '</span><b>' + R(v[2]) + '</b></div>').join('') : '<div><span>Nenhuma venda hoje</span></div>';
+    el('hist').innerHTML = ul.length ? ul.map(v => '<div><span>' + new Date(v[0]).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' · ' + (v[1] === 'pix' ? 'Pix' : v[1] === 'moeda' ? 'Moedas' : 'App') + (/^https:\/\/drive\.google\.com\//.test(v[4] || '') ? ' · <a href="' + v[4] + '" data-foto="' + v[4] + '" style="color:var(--azul)">📷 foto</a>' : ' · <span style="color:var(--sub)">📷 sem foto</span>') + '</span><b>' + R(v[2]) + '</b></div>').join('') : '<div><span>Nenhuma venda hoje</span></div>';
     el('ult').textContent = H.ultima ? 'Última venda: ' + R(H.ultima.valor) + ' ' + (H.ultima.tipo === 'pix' ? 'no Pix' : H.ultima.tipo === 'moeda' ? 'em moedas' : 'pelo app') + ', ' + quando(H.ultima.t) : 'Nenhuma venda nos últimos 7 dias';
     const sem = H.semana || [], max = Math.max(1, ...sem.map(d => d[1] + d[2]));
     const nomes = ['dom','seg','ter','qua','qui','sex','sáb'];
@@ -482,5 +490,22 @@ el('fSenha').onsubmit = async e => {
 SENHA = ls.get('mx_senha') || '';
 if (SENHA) { tela('app'); atualizar(); relatorio(); } else tela('login');
 }
+
+// Foto da venda abre aqui mesmo (usa a conta Google já conectada no navegador)
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[data-foto]'); if (!a) return;
+  const m = /\/d\/([\w-]+)/.exec(a.dataset.foto) || /[?&]id=([\w-]+)/.exec(a.dataset.foto);
+  if (!m) return;
+  e.preventDefault();
+  const img = el('vImg'), msg = el('vMsg');
+  msg.textContent = 'Carregando foto…'; img.style.display = 'block';
+  img.onload = () => { msg.textContent = ''; };
+  img.onerror = () => { img.style.display = 'none'; msg.textContent = 'Não deu para mostrar aqui. Toque em "Abrir no Drive" (entre com a conta paulomaxson@gmail.com).'; };
+  img.src = 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w1200';
+  el('vDrive').href = a.dataset.foto;
+  el('vFoto').style.display = 'flex';
+});
+el('vFechar').onclick = () => { el('vFoto').style.display = 'none'; el('vImg').src = ''; };
+el('vFoto').onclick = e => { if (e.target.id === 'vFoto') el('vFechar').onclick(); };
 </script>
 </body></html>
