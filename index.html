@@ -489,7 +489,6 @@ el('fSenha').onsubmit = async e => {
 };
 SENHA = ls.get('mx_senha') || '';
 if (SENHA) { tela('app'); atualizar(); relatorio(); } else tela('login');
-}
 
 // Foto da venda abre aqui mesmo (usa a conta Google já conectada no navegador)
 document.addEventListener('click', e => {
@@ -509,11 +508,9 @@ document.addEventListener('click', e => {
     if (r && r.b64) img.src = 'data:' + (r.mime || 'image/jpeg') + ';base64,' + r.b64;
     else img.onerror();
   }).catch(() => img.onerror());
-  return;
-  el('vDrive').href = a.dataset.foto;
-  el('vFoto').style.display = 'flex';
 });
 el('vFechar').onclick = () => { el('vFoto').style.display = 'none'; el('vImg').src = ''; };
 el('vFoto').onclick = e => { if (e.target.id === 'vFoto') el('vFechar').onclick(); };
+}
 </script>
 </body></html>
