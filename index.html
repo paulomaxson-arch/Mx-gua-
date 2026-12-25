@@ -194,6 +194,16 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
     <div class="ult" id="rInfo" style="margin:0"></div>
     <table class="rmes" id="rMes"></table>
   </div>
+  <div class="sec">Diagnóstico da máquina</div>
+  <div class="rel">
+    <details id="dDiag"><summary style="cursor:pointer;font-weight:600;padding:6px 0;min-height:32px">🩺 <span id="dgRes">Ver como a máquina está</span></summary>
+    <div id="dgMsg" style="font-size:13px;color:var(--sub);margin:6px 0"></div>
+    <div id="dgLista" style="font-size:14px"></div>
+    <div style="font-weight:600;margin:14px 0 4px">Últimos problemas</div>
+    <div id="dgHist" style="font-size:14px;color:var(--sub)">—</div>
+    <a href="https://github.com/paulomaxson-arch/mxagua/blob/main/DIAGNOSTICO.md" target="_blank" rel="noopener" style="display:inline-block;margin-top:12px;color:var(--azul);font-size:14px">O que significa cada item</a>
+    </details>
+  </div>
   <div class="sec">Segurança</div>
   <div class="rel">
     <details><summary style="cursor:pointer;font-weight:600;padding:6px 0;min-height:32px">🔒 Trocar a senha do painel</summary>
@@ -438,6 +448,45 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && SE
 const olho = () => { const o = ls.get('mx_ver') !== '1'; document.body.classList.toggle('oculto', o); el('olho').textContent = o ? 'Mostrar valores' : 'Esconder valores'; };
 el('olho').onclick = () => { ls.set('mx_ver', ls.get('mx_ver') === '1' ? '0' : '1'); olho(); };
 olho();
+
+// Diagnóstico: a placa manda pelo Blynk (V20 = quadro Sistema, V21 = últimos problemas). Só busca com o quadro aberto.
+const dur = seg => { seg = parseInt(seg, 10) || 0; const d = Math.floor(seg / 86400), h = Math.floor(seg % 86400 / 3600), m = Math.floor(seg % 3600 / 60); return (d ? d + ' d ' : '') + (d || h ? h + ' h ' : '') + m + ' min'; };
+const STATUS_PIX = { created: 'aberto, esperando pagamento', processed: 'pago', expired: 'vencido', canceled: 'cancelado', 'consulta falhou': 'não consegui consultar' };
+async function diagnostico(){
+  if (!TOK || !el('dDiag').open) return;
+  const msg = el('dgMsg');
+  try {
+    const x = await fetch(BL + 'get?token=' + encodeURIComponent(TOK) + '&V20&V21', { cache: 'no-store' });
+    if (!x.ok) { msg.textContent = 'Ainda não configurado: crie os pinos V20 e V21 no Blynk e grave a V15 na máquina.'; return; }
+    const j = await x.json(), t = k => String(Array.isArray(j[k]) ? j[k][0] : (j[k] == null ? '' : j[k]));
+    if (t('V20').indexOf('ver=') !== 0) { msg.textContent = 'A máquina ainda não mandou o diagnóstico. Grave a V15 e espere 1 minuto.'; return; }
+    const d = {}; t('V20').split('|').forEach(c => { const i = c.indexOf('='); if (i > 0) d[c.slice(0, i)] = c.slice(i + 1); });
+    const w = parseInt(d.wifi, 10), offline = E.online === false;
+    const criou = d.cri === '200' || d.cri === '201' ? 'OK' : (d.cri === '0' ? 'nenhuma tentativa ainda' : 'erro ' + d.cri);
+    const linhas = [
+      ['Pix', d.pix === 'ok' ? 'Funcionando' : 'FALHANDO há ' + dur(d.fal) + ' (código ' + d.cod + ')'],
+      ['Pedido do Pix', STATUS_PIX[d.st] || d.st || '—'], ['Pedido aberto há', dur(d.ida)], ['Número do pedido', d.ped || '—'],
+      ['Última criação de pedido', criou], ['Ligada há', dur(d.lig)], ['Motivo do último reinício', d.rei || '—'],
+      ['Sinal do Wi-Fi', isNaN(w) ? '—' : w + ' dBm · ' + (w >= -67 ? 'bom' : w >= -80 ? 'médio' : 'fraco')],
+      ['Memória livre', (d.mem || '—') + ' KB (mínimo ' + (d.min || '—') + ' KB)'], ['Temperatura do chip', (d.temp || '—') + ' °C'],
+      ['Sensor de presença', d.sen === '1' ? 'movimento' : 'sem movimento'], ['Vendas esperando envio', d.fila || '0'], ['Versão do programa', d.ver]
+    ];
+    const lista = el('dgLista'); lista.textContent = '';
+    linhas.forEach(l => {
+      const a = document.createElement('div'), b = document.createElement('span'), c = document.createElement('b');
+      a.style.cssText = 'display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--linha)';
+      b.style.color = 'var(--sub)'; c.style.cssText = 'text-align:right;font-weight:600;overflow-wrap:anywhere';
+      if (l[0] === 'Pix') c.style.color = d.pix === 'ok' ? 'var(--verde)' : 'var(--verm)';
+      b.textContent = l[0]; c.textContent = l[1]; a.append(b, c); lista.append(a);
+    });
+    el('dgRes').textContent = offline ? 'Máquina offline' : d.pix === 'ok' ? 'Pix funcionando' : 'Pix falhando';
+    msg.textContent = offline ? 'A máquina está offline: estes são os últimos dados que ela mandou.' : 'A máquina atualiza estes dados a cada 10 minutos ou quando algo muda.';
+    const hs = el('dgHist'), itens = t('V21').split('|').filter(v => v && v !== 'nenhum'); hs.textContent = itens.length ? '' : 'Nenhum problema guardado.';
+    itens.forEach(v => { const a = document.createElement('div'); a.style.padding = '5px 0'; a.textContent = v; hs.append(a); });
+  } catch (e) { msg.textContent = 'Não consegui buscar o diagnóstico agora.'; }
+}
+el('dDiag').addEventListener('toggle', diagnostico);
+setInterval(() => { if (!document.hidden) diagnostico(); }, 60000);
 
 let per = 'hoje';
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
