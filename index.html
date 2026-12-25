@@ -308,8 +308,14 @@ async function atualizar(){
     timer = setTimeout(atualizar, 2000);
   }
 }
+let DG = ls.get('mx_diag') || '';
 function aplicar(pinos, online){
   const agora = Date.now();
+  // o pino V5 traz "status #diagnóstico#problemas": separa para a tela continuar igual
+  if (pinos && pinos.V5) {
+    const v = String(pinos.V5), i = v.indexOf(' #');
+    if (i >= 0) { ls.set('mx_diag', v.slice(i + 2)); DG = v.slice(i + 2); pinos = Object.assign({}, pinos, { V5: v.slice(0, i) }); }
+  }
   if (online) ls.set('mx_visto', String(agora));
   E.online = online;
   for (const k in pinos) if (!pend[k] || agora > pend[k]) E.pinos[k] = pinos[k];
@@ -449,23 +455,23 @@ const olho = () => { const o = ls.get('mx_ver') !== '1'; document.body.classList
 el('olho').onclick = () => { ls.set('mx_ver', ls.get('mx_ver') === '1' ? '0' : '1'); olho(); };
 olho();
 
-// Diagnóstico: a placa manda pelo Blynk (V20 = quadro Sistema, V21 = últimos problemas). Só busca com o quadro aberto.
+// Diagnóstico: a placa manda junto com o status (pino V5). Só monta com o quadro aberto.
 const dur = seg => { seg = parseInt(seg, 10) || 0; const d = Math.floor(seg / 86400), h = Math.floor(seg % 86400 / 3600), m = Math.floor(seg % 3600 / 60); return (d ? d + ' d ' : '') + (d || h ? h + ' h ' : '') + m + ' min'; };
 const STATUS_PIX = { created: 'aberto, esperando pagamento', processed: 'pago', expired: 'vencido', canceled: 'cancelado', 'consulta falhou': 'não consegui consultar' };
-async function diagnostico(){
-  if (!TOK || !el('dDiag').open) return;
+const FRASES = { '@1': 'não abriu pedido novo', '@2': 'consulta falhando, pedido trocado', '@3': 'pedido não cancelava, pedido trocado', '@4': ' (código ' };
+function diagnostico(){
+  if (!el('dDiag').open) return;
   const msg = el('dgMsg');
   try {
-    const x = await fetch(BL + 'get?token=' + encodeURIComponent(TOK) + '&V20&V21', { cache: 'no-store' });
-    if (!x.ok) { msg.textContent = 'Ainda não configurado: crie os pinos V20 e V21 no Blynk e grave a V15 na máquina.'; return; }
-    const j = await x.json(), t = k => String(Array.isArray(j[k]) ? j[k][0] : (j[k] == null ? '' : j[k]));
-    if (t('V20').indexOf('ver=') !== 0) { msg.textContent = 'A máquina ainda não mandou o diagnóstico. Grave a V15 e espere 1 minuto.'; return; }
-    const d = {}; t('V20').split('|').forEach(c => { const i = c.indexOf('='); if (i > 0) d[c.slice(0, i)] = c.slice(i + 1); });
+    const [campos, hist] = DG.split('#'), c = (campos || '').split(';');
+    if (c.length < 14) { msg.textContent = 'A máquina ainda não mandou o diagnóstico. Grave a V16 e espere 1 minuto.'; return; }
+    const d = {}; ['ver','lig','rei','fal','cod','cri','st','ida','mem','min','wifi','temp','fila','sen'].forEach((k, i) => { d[k] = c[i]; });
+    d.pix = d.fal === '0' ? 'ok' : 'falhando';
     const w = parseInt(d.wifi, 10), offline = E.online === false;
     const criou = d.cri === '200' || d.cri === '201' ? 'OK' : (d.cri === '0' ? 'nenhuma tentativa ainda' : 'erro ' + d.cri);
     const linhas = [
       ['Pix', d.pix === 'ok' ? 'Funcionando' : 'FALHANDO há ' + dur(d.fal) + ' (código ' + d.cod + ')'],
-      ['Pedido do Pix', STATUS_PIX[d.st] || d.st || '—'], ['Pedido aberto há', dur(d.ida)], ['Número do pedido', d.ped || '—'],
+      ['Pedido do Pix', STATUS_PIX[d.st] || d.st || '—'], ['Pedido aberto há', dur(d.ida)],
       ['Última criação de pedido', criou], ['Ligada há', dur(d.lig)], ['Motivo do último reinício', d.rei || '—'],
       ['Sinal do Wi-Fi', isNaN(w) ? '—' : w + ' dBm · ' + (w >= -67 ? 'bom' : w >= -80 ? 'médio' : 'fraco')],
       ['Memória livre', (d.mem || '—') + ' KB (mínimo ' + (d.min || '—') + ' KB)'], ['Temperatura do chip', (d.temp || '—') + ' °C'],
@@ -481,12 +487,12 @@ async function diagnostico(){
     });
     el('dgRes').textContent = offline ? 'Máquina offline' : d.pix === 'ok' ? 'Pix funcionando' : 'Pix falhando';
     msg.textContent = offline ? 'A máquina está offline: estes são os últimos dados que ela mandou.' : 'A máquina atualiza estes dados a cada 10 minutos ou quando algo muda.';
-    const hs = el('dgHist'), itens = t('V21').split('|').filter(v => v && v !== 'nenhum'); hs.textContent = itens.length ? '' : 'Nenhum problema guardado.';
+    const hs = el('dgHist'), itens = (hist || '').split('|').filter(v => v).map(v => v.replace(/@[1-4]/g, x => FRASES[x])); hs.textContent = itens.length ? '' : 'Nenhum problema guardado.';
     itens.forEach(v => { const a = document.createElement('div'); a.style.padding = '5px 0'; a.textContent = v; hs.append(a); });
-  } catch (e) { msg.textContent = 'Não consegui buscar o diagnóstico agora.'; }
+  } catch (e) { msg.textContent = 'Não consegui mostrar o diagnóstico agora.'; }
 }
 el('dDiag').addEventListener('toggle', diagnostico);
-setInterval(() => { if (!document.hidden) diagnostico(); }, 60000);
+setInterval(() => { if (!document.hidden) diagnostico(); }, 10000);
 
 let per = 'hoje';
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
