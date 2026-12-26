@@ -522,14 +522,28 @@ el('bReini').onclick = async () => {
     setTimeout(() => { if (!reiEm) b.textContent = 'Reiniciar a máquina'; }, 5100); return;
   }
   reiArmado = 0; reiEm = Date.now(); b.disabled = true; b.textContent = 'Reiniciando…'; m.textContent = 'Pedido enviado. Leva cerca de 1 minuto.';
-  const antes = DG, fimRei = t => { reiEm = 0; b.disabled = false; b.textContent = 'Reiniciar a máquina'; m.textContent = t; };
-  try { await enviar('V5', 'REINICIAR:' + Math.floor(Date.now() / 1000)); } catch (e) { fimRei('Não foi possível enviar. Tente de novo.'); return; }
-  ultCmd = Date.now();
-  const espera = setInterval(() => {
-    const c = camposDG();
-    if (DG !== antes && c[2] === 'reinicio pelo aplicativo' && parseInt(c[1], 10) < 180) { clearInterval(espera); fimRei('A máquina reiniciou e já está de volta. Voltou às ' + horaJa() + '.'); setTimeout(renovarHist, 3000); }
-    else if (Date.now() - reiEm > 240000) { clearInterval(espera); fimRei('A máquina não confirmou o reinício. Veja se ela está online e tente de novo.'); }
-  }, 1000);
+  const fimRei = t => { reiEm = 0; b.disabled = false; b.textContent = 'Reiniciar a máquina'; m.textContent = t; };
+  // O pedido pode se perder se a máquina estiver reconectando. Então: manda, pergunta se ela está viva e,
+  // se ela responder que continua ligada desde antes, manda de novo (até 5 vezes). Sem resposta, só pergunta.
+  const dorme = t => new Promise(r => setTimeout(r, t)), via = () => DIRETO ? 'direto no Blynk' : 'pelo Google';
+  let visto = DG, pedidos = 0, respostas = 0, mandar = true;
+  const manda = async v => { try { await enviar('V5', v + Math.floor(Date.now() / 1000)); return true; } catch (e) { return false; } };
+  while (Date.now() - reiEm < 240000) {
+    if (mandar && pedidos < 5) {
+      if (await manda('REINICIAR:')) { pedidos++; m.textContent = 'Pedido ' + pedidos + ' enviado às ' + horaJa() + '. Leva cerca de 1 minuto.'; }
+      mandar = false; await dorme(14000);          // a máquina olha o pedido a cada 10 s
+    }
+    await manda('ASSISTINDO:');
+    for (let k = 0; k < 6 && DG === visto; k++) { await dorme(1000); await atualizar(); }
+    if (DG === visto) { await dorme(4000); continue; }   // não respondeu: pode estar religando
+    visto = DG; respostas++;
+    const c = camposDG(), ligada = parseInt(c[1], 10), passou = (Date.now() - reiEm) / 1000;
+    if (ligada < passou + 5) { fimRei('A máquina reiniciou e já está de volta. Voltou às ' + horaJa() + '.'); setTimeout(renovarHist, 3000); return; }
+    if (pedidos >= 5) break;
+    mandar = true;
+  }
+  fimRei(respostas ? 'A máquina respondeu, mas não reiniciou. Mandei ' + pedidos + ' pedidos, ' + via() + '. Ligada há ' + dur(camposDG()[1]) + '. Mande uma foto desta mensagem.'
+    : 'A máquina não respondeu a nenhum pedido (' + via() + '). Veja se ela está online e tente de novo.');
 };
 // Atualizar: busca de novo a situação da máquina, as vendas e os relatórios, sem recarregar a página
 el('bAtu').onclick = async () => {
@@ -777,7 +791,7 @@ async function pedirHist(comando, certo){
   if (E.online === false) { m.textContent = 'A máquina está offline. Mostro o último histórico que ela mandou.'; return false; }
   histPede = true; m.textContent = 'Buscando na máquina…'; let ok = false, aceitou = false;
   try {
-    for (let i = 0; i < 2 && !ok; i++) {
+    for (let i = 0; i < 3 && !ok; i++) {
       const t0 = Date.now(); await enviar('V5', i ? 'HISTORICO:' + Math.floor(t0 / 1000) : comando);
       while (Date.now() - t0 < 6000 && !ok) { await new Promise(r => setTimeout(r, 900)); await atualizar(); ok = histEm > t0; }
       if (ok) aceitou = i === 0;   // na segunda vez só pede o histórico: o comando mesmo não foi aceito
