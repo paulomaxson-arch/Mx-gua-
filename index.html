@@ -101,7 +101,7 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
 </div></div>
 
 <div id="app" style="display:none">
-<header><div class="top"><h1>MX Água</h1><a id="lnkRel" href="#" target="_blank" rel="noopener">Relatórios</a></div></header>
+<header><div class="top"><h1>MX Água</h1><span style="display:flex;align-items:center;gap:14px"><button type="button" id="bAtu" style="min-height:44px;padding:0 14px;border:1px solid var(--linha);border-radius:22px;background:var(--card);color:var(--txt,inherit);font-size:15px;font-weight:600">Atualizar</button><a id="lnkRel" href="#" target="_blank" rel="noopener">Relatórios</a></span></div></header>
 <main>
   <div class="alerta" id="alerta" role="alert"></div>
   <div class="estado" id="estado"><i></i><div><b id="eTit">Conectando…</b><span id="eSub">buscando a máquina</span></div></div>
@@ -189,10 +189,50 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
       <div><small>Pix</small><b id="rP">—</b></div>
       <div><small>Vendas</small><b id="rN">—</b></div>
       <div><small>Liberado pelo app</small><b id="rA">—</b></div>
+      <div class="g"><small>Água no período</small><b id="rL">—</b></div>
     </div>
     <div class="divb"><div id="dM" style="background:var(--moeda)"></div><div id="dP" style="background:var(--pix)"></div></div>
     <div class="ult" id="rInfo" style="margin:0"></div>
     <table class="rmes" id="rMes"></table>
+  </div>
+  <div class="sec">Água consumida</div>
+  <div class="rel">
+    <div class="rtot">
+      <div><small>Hoje</small><b id="aHoje">—</b></div>
+      <div><small>Este mês</small><b id="aMes">—</b></div>
+      <div><small>Mês passado</small><b id="aAnt">—</b></div>
+      <div><small>Média por dia no mês</small><b id="aMed">—</b></div>
+    </div>
+    <div class="ult" id="aInfo" style="margin:0"></div>
+    <div style="font-weight:600;margin-top:14px">Este mês e o mês passado</div>
+    <table class="rmes" id="aComp" style="margin-top:4px"></table>
+    <div style="font-weight:600;margin-top:14px">Horários que mais vendem (este mês e o passado)</div>
+    <table class="rmes" id="aHoras" style="margin-top:4px"></table>
+    <details><summary style="cursor:pointer;font-weight:600;padding:10px 0">Ver dia a dia deste mês</summary><table class="rmes" id="aDias"></table></details>
+  </div>
+  <div class="sec">QR do Pix</div>
+  <div class="rel">
+    <details id="dQr"><summary style="cursor:pointer;font-weight:600;padding:6px 0;min-height:32px"><span id="qrRes">Ver se o QR está valendo</span></summary>
+    <div id="qrMsg" style="font-size:13px;color:var(--sub);margin:6px 0"></div>
+    <div id="qrLista" style="font-size:14px"></div>
+    <div style="font-weight:600;margin:14px 0 4px">Últimas reposições</div>
+    <div id="qrRepo" style="font-size:14px;color:var(--sub)">—</div>
+    <div style="font-size:14px;margin-top:12px">
+    <details><summary style="cursor:pointer;font-weight:600;padding:8px 0">Por que o QR ficava inválido</summary>
+      <p>O QR colado na máquina é fixo e aponta para um caixa do Mercado Pago, que guarda um pedido por vez.</p>
+      <p>Quando um pedido antigo vence ou é cancelado, o Mercado Pago esvazia o caixa, mesmo que já exista um pedido novo nele. O banco então diz que o QR é inválido. Religar resolvia porque a máquina abria outro pedido.</p>
+      <p><b>Teste de 26/12/2026, em caixas de teste do Mercado Pago</b><br>Pedido antigo venceu: o caixa ficou vazio.<br>Pedido antigo foi cancelado: o caixa ficou vazio.<br>Nenhum venceu nem foi cancelado: o caixa continuou normal.<br>Pedido novo no caixa vazio: o caixa voltou ao normal.</p>
+      <p>Agora a máquina confere o caixa a cada 10 segundos e, se estiver vazio, abre outro pedido.</p></details>
+    <details><summary style="cursor:pointer;font-weight:600;padding:8px 0">O que significa cada aviso</summary>
+      <p><b>Caixa vazio, QR reposto:</b> a máquina viu o QR parado e consertou. Não é defeito.</p>
+      <p><b>Pedido antigo terminou:</b> a máquina abriu outro pedido para o QR não parar.</p>
+      <p><b>Pedido fora do caixa:</b> o Mercado Pago não cancelou um pedido que já tinha saído do caixa. É esperado.</p>
+      <p><b>Consulta falhando</b> ou <b>não abriu pedido novo:</b> internet ou Mercado Pago fora do ar.</p>
+      <p><b>Ligou:</b> motivo de a máquina ter reiniciado.</p></details>
+    <details><summary style="cursor:pointer;font-weight:600;padding:8px 0">Se o QR der inválido</summary>
+      <p>1. Espere 30 segundos e escaneie de novo.<br>2. Se continuar, guarde uma foto desta tela.<br>3. Depois peça para religar a máquina.</p></details>
+    </div>
+    </details>
   </div>
   <div class="sec">Diagnóstico da máquina</div>
   <div class="rel">
@@ -201,6 +241,8 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
     <div id="dgLista" style="font-size:14px"></div>
     <div style="font-weight:600;margin:14px 0 4px">Últimos problemas</div>
     <div id="dgHist" style="font-size:14px;color:var(--sub)">—</div>
+    <button type="button" id="bReini" style="width:100%;min-height:48px;margin-top:14px;border:0;border-radius:12px;background:var(--verm);color:#fff;font-size:16px;font-weight:600">Reiniciar a máquina</button>
+    <div id="reiMsg" role="status" style="font-size:13px;color:var(--sub);margin-top:6px">Toque duas vezes para confirmar. Se houver venda, a máquina espera terminar.</div>
     <a href="https://github.com/paulomaxson-arch/mxagua/blob/main/DIAGNOSTICO.md" target="_blank" rel="noopener" style="display:inline-block;margin-top:12px;color:var(--azul);font-size:14px">O que significa cada item</a>
     </details>
   </div>
@@ -265,7 +307,7 @@ async function carregarHoje(){
     const r = await api({ api: 'estado', senha: SENHA, hoje: '1' });
     if (r.erro) { ls.del('mx_senha'); clearTimeout(timer); tela('login'); el('erroLogin').textContent = r.erro; return; }
     if (r.semToken) { clearTimeout(timer); tela('login'); el('erroLogin').textContent = 'Falta colar o código do Blynk no painel antigo.'; return; }
-    if (!ls.get('mx_senha')) setTimeout(relatorio, 100); ls.set('mx_senha', SENHA); tela('app');
+    if (!ls.get('mx_senha')) setTimeout(relatorio, 100); setTimeout(agua, 1500); ls.set('mx_senha', SENHA); tela('app');
     const primeira = !TOK;
     TOK = r.tok || TOK; ultHoje = Date.now(); H = r.hoje || H;
     if (primeira) { aplicar(r.pinos, r.online); desenhar(); atualizar(); } else desenhar();
@@ -316,6 +358,7 @@ function aplicar(pinos, online){
     const v = String(pinos.V5), i = v.indexOf(' #');
     if (i >= 0) { ls.set('mx_diag', v.slice(i + 2)); DG = v.slice(i + 2); pinos = Object.assign({}, pinos, { V5: v.slice(0, i) }); }
   }
+  if (pinos && String(pinos.V5 || '').indexOf('REINICIAR:') === 0) pinos = Object.assign({}, pinos, { V5: 'Reiniciando' });
   if (online) ls.set('mx_visto', String(agora));
   E.online = online;
   for (const k in pinos) if (!pend[k] || agora > pend[k]) E.pinos[k] = pinos[k];
@@ -419,6 +462,38 @@ el('bAgua').onclick = () => {
   if (Date.now() < armado) { armado = 0; cmd('V0', 1, 'Água liberada'); }
   else { armado = Date.now() + 4000; desenhar(); setTimeout(desenhar, 4100); }
 };
+// Reiniciar: escreve o pedido no pino do status. Só diz que reiniciou quando a máquina confirmar.
+let reiArmado = 0, reiEm = 0;
+const camposDG = () => DG.split('#')[0].split(';');
+el('bReini').onclick = async () => {
+  const b = el('bReini'), m = el('reiMsg');
+  if (reiEm) return;
+  if (camposDG().length < 24) { m.textContent = 'Este botão funciona depois de gravar a V20 completa na máquina.'; return; }
+  if (E.online === false) { m.textContent = 'A máquina está offline: o pedido não chega até ela. Só desligando e ligando na tomada.'; return; }
+  if (Date.now() > reiArmado) {
+    reiArmado = Date.now() + 5000; b.textContent = 'Toque de novo para reiniciar';
+    setTimeout(() => { if (!reiEm) b.textContent = 'Reiniciar a máquina'; }, 5100); return;
+  }
+  reiArmado = 0; reiEm = Date.now(); b.disabled = true; b.textContent = 'Reiniciando…'; m.textContent = 'Pedido enviado. Leva cerca de 1 minuto.';
+  const antes = DG, fimRei = t => { reiEm = 0; b.disabled = false; b.textContent = 'Reiniciar a máquina'; m.textContent = t; };
+  try { await enviar('V5', 'REINICIAR:' + Math.floor(Date.now() / 1000)); } catch (e) { fimRei('Não foi possível enviar. Tente de novo.'); return; }
+  ultCmd = Date.now();
+  const espera = setInterval(() => {
+    const c = camposDG();
+    if (DG !== antes && c[2] === 'reinicio pelo aplicativo' && parseInt(c[1], 10) < 180) { clearInterval(espera); fimRei('A máquina reiniciou e já está de volta.'); }
+    else if (Date.now() - reiEm > 240000) { clearInterval(espera); fimRei('A máquina não confirmou o reinício. Veja se ela está online e tente de novo.'); }
+  }, 1000);
+};
+// Atualizar: busca de novo a situação da máquina, as vendas e os relatórios, sem recarregar a página
+el('bAtu').onclick = async () => {
+  const b = el('bAtu'); if (b.disabled) return;
+  b.disabled = true; b.textContent = 'Atualizando…'; clearTimeout(timer); ultHoje = 0; ultErro = '';
+  await Promise.all([atualizar(), relatorio(), agua()]).catch(() => {});
+  diagnostico(); quadroQr();
+  const h = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  aviso(ultErro ? 'Não consegui falar com a máquina. Tente de novo.' : 'Atualizado às ' + h);
+  b.disabled = false; b.textContent = 'Atualizar';
+};
 el('bLamp').onclick = () => { const l = E.pinos.V8 === '1'; cmd('V8', l ? 0 : 1, l ? 'Lâmpada apagada' : 'Lâmpada acesa'); };
 el('cAuto').onchange = e => cmd('V9', e.target.checked ? 1 : 0, e.target.checked ? 'Automático ligado' : 'Automático desligado');
 const tempo = d => { let t = Math.round(parseFloat(E.pinos.V1 || '45')) + d; t = Math.min(300, Math.max(5, t)); cmd('V1', t, 'Tempo: ' + t + ' s'); };
@@ -458,7 +533,46 @@ olho();
 // Diagnóstico: a placa manda junto com o status (pino V5). Só monta com o quadro aberto.
 const dur = seg => { seg = parseInt(seg, 10) || 0; const d = Math.floor(seg / 86400), h = Math.floor(seg % 86400 / 3600), m = Math.floor(seg % 3600 / 60); return (d ? d + ' d ' : '') + (d || h ? h + ' h ' : '') + m + ' min'; };
 const STATUS_PIX = { created: 'aberto, esperando pagamento', processed: 'pago', expired: 'vencido', canceled: 'cancelado', 'consulta falhou': 'não consegui consultar' };
-const FRASES = { '@1': 'não abriu pedido novo', '@2': 'consulta falhando, pedido trocado', '@3': 'pedido não cancelava, pedido trocado', '@4': ' (código ' };
+const FRASES = { '@1': 'não abriu pedido novo', '@2': 'consulta falhando, pedido trocado', '@3': 'pedido não cancelava, pedido trocado', '@4': ' (código ', '@5': 'caixa vazio, QR reposto', '@6': 'pedido fora do caixa, não cancelou' };
+function linhasEm(lista, linhas, cor){
+  lista.textContent = '';
+  linhas.forEach(l => {
+    const a = document.createElement('div'), b = document.createElement('span'), c = document.createElement('b');
+    a.style.cssText = 'display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--linha)';
+    b.style.color = 'var(--sub)'; c.style.cssText = 'text-align:right;font-weight:600;overflow-wrap:anywhere';
+    if (l[0] === linhas[0][0]) c.style.color = cor;
+    b.textContent = l[0]; c.textContent = l[1]; a.append(b, c); lista.append(a);
+  });
+}
+// QR do Pix: o que a máquina viu no caixa do Mercado Pago (V20 completa)
+const quandoQr = v => v.slice(0, 2) + '/' + v.slice(2, 4) + ' às ' + v.slice(4, 6) + ':' + v.slice(6, 8);
+function quadroQr(){
+  if (!el('dQr').open) return;
+  const msg = el('qrMsg'), res = el('qrRes'), lista = el('qrLista'), repo = el('qrRepo');
+  try {
+    const c = DG.split('#')[0].split(';');
+    if (c.length < 21) {
+      lista.textContent = ''; repo.textContent = '—'; res.textContent = 'Ver se o QR está valendo';
+      msg.textContent = 'A máquina ainda não manda estes dados. Eles aparecem depois de gravar a V20 completa.'; return;
+    }
+    const [cod, idade, igual, desde, total, hora, ultimas] = c.slice(14, 21), offline = E.online === false;
+    const vale = cod === '200', vazio = cod === '404';
+    const qr = vale ? 'VALENDO' : vazio ? 'VAZIO, a máquina está repondo' : cod === '0' ? 'ainda não conferido' : 'sem resposta do Mercado Pago (código ' + cod + ')';
+    linhasEm(lista, [
+      [offline ? 'QR no último aviso' : 'QR', qr],
+      ['Informado pela máquina em', hora.length === 8 ? quandoQr(hora) : 'sem relógio'],
+      ['Caixa conferido', cod === '0' ? '—' : (parseInt(idade, 10) || 0) + ' s antes desse aviso'],
+      ['Pedido do caixa é o da máquina', !vale ? '—' : igual === '1' ? 'sim' : 'trocando'],
+      ['Reposto desde que ligou', desde + (desde === '1' ? ' vez' : ' vezes')], ['Reposto no total', total + (total === '1' ? ' vez' : ' vezes')]
+    ], offline ? 'var(--sub)' : vale ? 'var(--verde)' : 'var(--verm)');
+    res.textContent = offline ? 'Máquina offline' : vale ? 'QR valendo' : vazio ? 'QR vazio, repondo' : 'QR sem confirmação';
+    msg.textContent = offline ? 'A máquina está offline: o QR não libera água agora. Estes são os últimos dados que ela mandou.' : 'A máquina avisa a cada 5 minutos ou quando algo muda.';
+    const itens = (ultimas || '').split(',').filter(v => /^\d{10}[ca]$/.test(v)); repo.textContent = itens.length ? '' : 'Nenhuma ainda.';
+    itens.forEach(v => { const a = document.createElement('div'); a.style.padding = '5px 0'; a.textContent = quandoQr(v) + ' · ' + (v[10] === 'c' ? 'caixa estava vazio' : 'pedido antigo terminou'); repo.append(a); });
+  } catch (e) { msg.textContent = 'Não consegui mostrar o QR agora.'; }
+}
+el('dQr').addEventListener('toggle', e => { if (e.target === el('dQr')) quadroQr(); });
+setInterval(() => { if (!document.hidden) quadroQr(); }, 5000);
 function diagnostico(){
   if (!el('dDiag').open) return;
   const msg = el('dgMsg');
@@ -477,6 +591,11 @@ function diagnostico(){
       ['Memória livre', (d.mem || '—') + ' KB (mínimo ' + (d.min || '—') + ' KB)'], ['Temperatura do chip', (d.temp || '—') + ' °C'],
       ['Sensor de presença', d.sen === '1' ? 'movimento' : 'sem movimento'], ['Vendas esperando envio', d.fila || '0'], ['Versão do programa', d.ver]
     ];
+    if (c.length >= 24) {
+      const s = parseInt(c[22], 10), p = parseInt(c[23], 10) || 0;
+      linhas.splice(10, 0, ['Última moeda', s < 0 ? 'nenhuma desde que ligou' : 'há ' + dur(s)], ['Pulsos de moeda', c[21]],
+        ['Entrada da moeda', p & 1 ? 'em BAIXO' : 'normal'], ['Botão manual', p & 2 ? 'apertado' : 'solto'], ['Campainha', p & 4 ? 'apertada' : 'solta']);
+    }
     const lista = el('dgLista'); lista.textContent = '';
     linhas.forEach(l => {
       const a = document.createElement('div'), b = document.createElement('span'), c = document.createElement('b');
@@ -486,8 +605,8 @@ function diagnostico(){
       b.textContent = l[0]; c.textContent = l[1]; a.append(b, c); lista.append(a);
     });
     el('dgRes').textContent = offline ? 'Máquina offline' : d.pix === 'ok' ? 'Pix funcionando' : 'Pix falhando';
-    msg.textContent = offline ? 'A máquina está offline: estes são os últimos dados que ela mandou.' : 'A máquina atualiza estes dados a cada 10 minutos ou quando algo muda.';
-    const hs = el('dgHist'), itens = (hist || '').split('|').filter(v => v).map(v => v.replace(/@[1-4]/g, x => FRASES[x])); hs.textContent = itens.length ? '' : 'Nenhum problema guardado.';
+    msg.textContent = offline ? 'A máquina está offline: estes são os últimos dados que ela mandou.' : 'A máquina atualiza estes dados a cada 5 a 10 minutos ou quando algo muda.';
+    const hs = el('dgHist'), itens = (hist || '').split('|').filter(v => v).map(v => v.replace(/@[1-6]/g, x => FRASES[x])); hs.textContent = itens.length ? '' : 'Nenhum problema guardado.';
     itens.forEach(v => { const a = document.createElement('div'); a.style.padding = '5px 0'; a.textContent = v; hs.append(a); });
   } catch (e) { msg.textContent = 'Não consegui mostrar o diagnóstico agora.'; }
 }
@@ -505,6 +624,42 @@ function intervalo(){
   else if (per === 'ano') de = new Date(h.getFullYear(), 0, 1);
   return [ymd(de), ymd(ate)];
 }
+// Água: o tempo do garrafão cheio (V1, 45 s) enche 20 litros. Cada venda guarda quantos segundos a água ficou aberta.
+const LITROS_GARRAFAO = 20;
+const L = n => (n > 0 && n < 100 ? n.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : Math.round(n).toLocaleString('pt-BR')) + ' L';
+const litros = v => {
+  const seg = parseFloat(v[3]), cheio = parseFloat(E.pinos.V1) || 45;
+  if (v[3] !== '' && v[3] !== null && seg >= 0 && seg <= 3600) return seg / cheio * LITROS_GARRAFAO;
+  return v[1] === 'moeda' || v[1] === 'pix' ? LITROS_GARRAFAO : 0;   // venda antiga sem o tempo: conta um garrafão
+};
+async function agua(){
+  if (!SENHA) return;
+  try {
+    const h = new Date(), ini = new Date(h.getFullYear(), h.getMonth() - 1, 1);
+    const r = await api({ api: 'dados', senha: SENHA, de: ymd(ini), ate: ymd(h) });
+    if (r.erro) { el('aInfo').textContent = r.erro; return; }
+    const hoje = ymd(h), mes = hoje.slice(0, 7), ant = ymd(ini).slice(0, 7), dias = {}, horas = {}, c = { ate: { v: 0, n: 0, l: 0 }, ant: { v: 0, n: 0, l: 0 }, tot: { v: 0, n: 0, l: 0 } }; let tm = 0, ta = 0, vend = 0;
+    (r.vendas || []).forEach(v => {
+      const d = ymd(new Date(v[0])), l = litros(v), venda = v[1] === 'moeda' || v[1] === 'pix';
+      const soma = x => { x.l += l; if (venda) { x.v += v[2]; x.n++; } };
+      if (venda) { const k = new Date(v[0]).getHours(); horas[k] = (horas[k] || 0) + 1; }
+      if (d.slice(0, 7) === ant) { ta += l; soma(c.tot); if (+d.slice(8) <= h.getDate()) soma(c.ant); }
+      if (d.slice(0, 7) === mes) soma(c.ate);
+      if (d.slice(0, 7) !== mes) return;
+      tm += l; if (venda) vend += l;
+      dias[d] = dias[d] || { l: 0, n: 0 }; dias[d].l += l; if (venda) dias[d].n++;
+    });
+    el('aHoje').textContent = L(dias[hoje] ? dias[hoje].l : 0); el('aMes').textContent = L(tm); el('aAnt').textContent = L(ta); el('aMed').textContent = L(tm / h.getDate());
+    el('aInfo').textContent = 'No mês: ' + L(vend) + ' em vendas e ' + L(tm - vend) + ' liberados pelo app ou pelo botão. Conta aproximada: ' + (parseFloat(E.pinos.V1) || 45).toLocaleString('pt-BR') + ' s = ' + LITROS_GARRAFAO + ' litros.';
+    const col = f => '<td><b>' + f(c.ate) + '</b></td><td>' + f(c.ant) + '</td><td>' + f(c.tot) + '</td></tr>', dia = String(h.getDate()).padStart(2, '0');
+    el('aComp').innerHTML = '<tr><th></th><th>Este mês</th><th>Passado até dia ' + dia + '</th><th>Passado inteiro</th></tr><tr><td>Água</td>' + col(x => L(x.l)) + '<tr><td>Valor</td>' + col(x => R(x.v)) + '<tr><td>Vendas</td>' + col(x => x.n);
+    const hs = Object.keys(horas).sort((a, b) => horas[b] - horas[a] || a - b).slice(0, 5);
+    el('aHoras').innerHTML = hs.length ? '<tr><th>Horário</th><th>Vendas</th></tr>' + hs.map(k => '<tr><td>' + k.padStart(2, '0') + 'h às ' + String((+k + 1) % 24).padStart(2, '0') + 'h</td><td>' + horas[k] + '</td></tr>').join('') : '<tr><td>Nenhuma venda ainda</td></tr>';
+    const ks = Object.keys(dias).sort().reverse();
+    el('aDias').innerHTML = '<tr><th>Dia</th><th>Vendas</th><th>Litros</th></tr>' + ks.map(k => '<tr><td>' + k.slice(8) + '/' + k.slice(5, 7) + '</td><td>' + dias[k].n + '</td><td><b>' + L(dias[k].l) + '</b></td></tr>').join('');
+  } catch (e) { el('aInfo').textContent = 'Não consegui carregar a água consumida.'; }
+}
+setTimeout(agua, 2500); setInterval(() => { if (!document.hidden) agua(); }, 300000);
 async function relatorio(){
   if (!SENHA) return;
   const [de, ate] = intervalo();
@@ -512,20 +667,20 @@ async function relatorio(){
   try {
     const r = await api({ api: 'dados', senha: SENHA, de: de, ate: ate });
     if (r.erro) { el('rInfo').textContent = r.erro; return; }
-    let m = 0, p = 0, nm = 0, np = 0, na = 0; const meses = {};
+    let m = 0, p = 0, nm = 0, np = 0, na = 0, lt = 0; const meses = {};
     (r.vendas || []).forEach(v => {
-      const k = ymd(new Date(v[0])).slice(0, 7); meses[k] = meses[k] || { m: 0, p: 0 };
+      const k = ymd(new Date(v[0])).slice(0, 7); meses[k] = meses[k] || { m: 0, p: 0, l: 0 }; lt += litros(v); meses[k].l += litros(v);
       if (v[1] === 'moeda') { m += v[2]; nm++; meses[k].m += v[2]; }
       else if (v[1] === 'pix') { p += v[2]; np++; meses[k].p += v[2]; }
       else na++;
     });
     const t = m + p;
     el('rT').textContent = R(t); el('rM').textContent = R(m); el('rP').textContent = R(p);
-    el('rN').textContent = nm + np; el('rA').textContent = na + 'x';
+    el('rN').textContent = nm + np; el('rA').textContent = na + 'x'; el('rL').textContent = L(lt);
     el('dM').style.width = (t ? m / t * 100 : 0) + '%'; el('dP').style.width = (t ? p / t * 100 : 0) + '%';
     el('rInfo').textContent = t ? 'Moedas ' + Math.round(m / t * 100) + '% · Pix ' + Math.round(p / t * 100) + '% · ' + de.split('-').reverse().join('/') + ' a ' + ate.split('-').reverse().join('/') : 'Nenhuma venda neste período';
     const nomes = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'], ks = Object.keys(meses).sort().reverse();
-    el('rMes').innerHTML = ks.length > 1 ? '<tr><th>Mês</th><th>Moedas</th><th>Pix</th><th>Total</th></tr>' + ks.map(k => '<tr><td>' + nomes[+k.slice(5) - 1] + '/' + k.slice(2, 4) + '</td><td>' + R(meses[k].m) + '</td><td>' + R(meses[k].p) + '</td><td><b>' + R(meses[k].m + meses[k].p) + '</b></td></tr>').join('') : '';
+    el('rMes').innerHTML = ks.length > 1 ? '<tr><th>Mês</th><th>Moedas</th><th>Pix</th><th>Total</th><th>Água</th></tr>' + ks.map(k => '<tr><td>' + nomes[+k.slice(5) - 1] + '/' + k.slice(2, 4) + '</td><td>' + R(meses[k].m) + '</td><td>' + R(meses[k].p) + '</td><td><b>' + R(meses[k].m + meses[k].p) + '</b></td><td>' + L(meses[k].l) + '</td></tr>').join('') : '';
   } catch (e) { el('rInfo').textContent = 'Não consegui carregar o relatório.'; }
 }
 el('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; per = b.dataset.p; document.querySelectorAll('#chips button').forEach(x => x.classList.toggle('ativo', x === b)); relatorio(); };
