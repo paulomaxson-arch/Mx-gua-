@@ -262,6 +262,7 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
     <label for="hiHoras" style="display:block;font-size:14px;margin-top:10px">Avisar depois de quantas horas sem vender? (0 = não avisar)</label>
     <div style="display:flex;gap:10px;margin-top:6px"><input id="hiHoras" type="number" inputmode="numeric" min="0" max="72" value="6" style="flex:1;min-width:0;min-height:48px;padding:0 12px;border:1px solid var(--linha);border-radius:12px;background:transparent;color:inherit;font-size:16px"><button type="button" id="bHoras" style="min-height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--azul);color:#fff;font-size:16px;font-weight:600">Salvar</button></div>
     <button type="button" id="bTeste" style="width:100%;min-height:48px;margin-top:12px;border:1px solid var(--linha);border-radius:12px;background:transparent;color:inherit;font-size:16px;font-weight:600">Mandar um aviso de teste</button>
+    <div id="testeRes" role="status" style="font-size:14px;margin-top:8px;white-space:pre-line"></div>
     </details>
   </div>
   <div class="sec">Segurança</div>
@@ -762,20 +763,27 @@ function mostrarHist(){
   lista('hiEv', c[4].split(',').filter(x => x).map(x => q(x) + ' · ' + (EVENTOS[x[8]] ? EVENTOS[x[8]](parseInt(x.slice(9), 10) || 0) : 'evento')), 'Nenhum evento guardado ainda.');
   if (document.activeElement !== el('hiHoras')) el('hiHoras').value = parseInt(c[1], 10) || 0;
 }
+// A máquina recusa comando com mais de 2 min de diferença entre o relógio dela e o deste aparelho
+function relogio(){
+  const h = camposDG()[19] || '', d = new Date(); if (h.length !== 8) return '';
+  const maq = new Date(d.getFullYear(), +h.slice(2, 4) - 1, +h.slice(0, 2), +h.slice(4, 6), +h.slice(6, 8)), min = Math.round((d - maq) / 60000);
+  return ' Último aviso dela: ' + h.slice(4, 6) + ':' + h.slice(6, 8) + '. Relógio deste aparelho: ' + horaJa() + '.' + (Math.abs(min) > 7 || min < -1 ? ' Acerte o relógio deste aparelho e tente de novo.' : '');
+}
 async function pedirHist(comando, certo){
   const m = el('hiMsg'); mostrarHist(); if (histPede) return false;
   if (!(+camposDG()[24] >= 2)) { m.textContent = 'Funciona depois de gravar a V20 com avisos na máquina.'; return false; }
   if (E.online === false) { m.textContent = 'A máquina está offline. Mostro o último histórico que ela mandou.'; return false; }
-  histPede = true; m.textContent = 'Buscando na máquina…'; let ok = false;
+  histPede = true; m.textContent = 'Buscando na máquina…'; let ok = false, aceitou = false;
   try {
     for (let i = 0; i < 2 && !ok; i++) {
       const t0 = Date.now(); await enviar('V5', i ? 'HISTORICO:' + Math.floor(t0 / 1000) : comando);
       while (Date.now() - t0 < 6000 && !ok) { await new Promise(r => setTimeout(r, 900)); await atualizar(); ok = histEm > t0; }
+      if (ok) aceitou = i === 0;   // na segunda vez só pede o histórico: o comando mesmo não foi aceito
     }
   } catch (e) {}
   histPede = false; if (ok) mostrarHist();
-  m.textContent = ok ? certo : 'A máquina não respondeu. Se a água estiver saindo, espere e tente de novo.';
-  return ok;
+  m.textContent = ok && (aceitou || comando.indexOf('HISTORICO') === 0) ? certo : ok ? 'A máquina respondeu, mas não aceitou o comando.' + relogio() : 'A máquina não respondeu. Se a água estiver saindo, espere e tente de novo.';
+  return ok && (aceitou || comando.indexOf('HISTORICO') === 0);
 }
 const seg = () => Math.floor(Date.now() / 1000), horaJa = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 el('dHis').addEventListener('toggle', () => { if (el('dHis').open) pedirHist('HISTORICO:' + seg(), 'Atualizado às ' + horaJa() + '.'); });
@@ -785,7 +793,24 @@ el('bHoras').onclick = async () => {
   const ficou = parseInt((ls.get('mx_hist') || '').split(';')[1], 10); el('hiHoras').value = ficou;
   el('hiMsg').textContent = ficou !== h ? 'A máquina não aceitou. Tente de novo.' : h ? 'Salvo: avisa depois de ' + h + ' h sem vender.' : 'Salvo: não avisa por falta de venda.';
 };
-el('bTeste').onclick = () => pedirHist('TESTEAVISO:' + seg(), 'Pedido entregue à máquina. O aviso deve chegar no celular em alguns segundos.');
+// Teste em duas partes: pela máquina e direto no Blynk. Assim dá para saber em qual lado o aviso para.
+async function avisoDireto(){
+  if (!TOK) return 'sem a chave do Blynk nesta página.';
+  try {
+    const r = await fetch(BL + 'logEvent?token=' + encodeURIComponent(TOK) + '&code=reiniciou&description=' + encodeURIComponent('Teste direto da pagina, ' + horaJa()), { cache: 'no-store' });
+    const t = (await r.text()).split(TOK).join('***').slice(0, 160);
+    return r.ok ? 'o Blynk aceitou.' : 'o Blynk recusou (' + r.status + '): ' + t;
+  } catch (e) { return 'não consegui falar com o Blynk.'; }
+}
+el('bTeste').onclick = async () => {
+  const b = el('bTeste'), s = el('testeRes'); if (b.disabled) return;
+  b.disabled = true; s.textContent = 'Testando pela máquina…';
+  try {
+    await pedirHist('TESTEAVISO:' + seg(), 'Comando de teste aceito pela máquina.'); const maq = el('hiMsg').textContent;
+    s.textContent = 'Testando direto no Blynk…'; const dir = await avisoDireto();
+    s.textContent = '1. Pela máquina: ' + maq + '\n2. Direto no Blynk: ' + dir + '\nTeste feito às ' + horaJa() + '. Veja no celular qual dos dois avisos chegou.';
+  } finally { b.disabled = false; }
+};
 el('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; per = b.dataset.p; document.querySelectorAll('#chips button').forEach(x => x.classList.toggle('ativo', x === b)); relatorio(); };
 setInterval(() => { if (SENHA && !document.hidden) relatorio(); }, 120000);
 el('fSenha').onsubmit = async e => {
