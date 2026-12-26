@@ -195,6 +195,8 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
     <div class="divb"><div id="dM" style="background:var(--moeda)"></div><div id="dP" style="background:var(--pix)"></div></div>
     <div class="ult" id="rInfo" style="margin:0"></div>
     <table class="rmes" id="rMes"></table>
+    <button type="button" id="bPlan" style="width:100%;min-height:48px;margin-top:12px;border:1px solid var(--linha);border-radius:12px;background:transparent;color:inherit;font-size:16px;font-weight:600">Baixar planilha deste período</button>
+    <div id="planMsg" role="status" style="font-size:13px;color:var(--sub);margin-top:6px">Escolha o período acima. A planilha abre no Excel, no Google Planilhas ou no Numbers.</div>
   </div>
   <div class="sec">Água consumida</div>
   <div class="rel">
@@ -245,6 +247,21 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
     <button type="button" id="bReini" style="width:100%;min-height:48px;margin-top:14px;border:0;border-radius:12px;background:var(--verm);color:#fff;font-size:16px;font-weight:600">Reiniciar a máquina</button>
     <div id="reiMsg" role="status" style="font-size:13px;color:var(--sub);margin-top:6px">Toque duas vezes para confirmar. Se houver venda, a máquina espera terminar.</div>
     <a href="https://github.com/paulomaxson-arch/mxagua/blob/main/DIAGNOSTICO.md" target="_blank" rel="noopener" style="display:inline-block;margin-top:12px;color:var(--azul);font-size:14px">O que significa cada item</a>
+    </details>
+  </div>
+  <div class="sec">Avisos e histórico</div>
+  <div class="rel">
+    <details id="dHis"><summary style="cursor:pointer;font-weight:600;padding:6px 0;min-height:32px">Ver reinícios, eventos e avisos</summary>
+    <div id="hiMsg" role="status" style="font-size:13px;color:var(--sub);margin:6px 0"></div>
+    <div style="font-weight:600;margin:10px 0 4px">Últimos reinícios</div>
+    <div id="hiRei" style="font-size:14px">—</div>
+    <div style="font-weight:600;margin:14px 0 4px">Últimos eventos</div>
+    <div id="hiEv" style="font-size:14px">—</div>
+    <div style="font-weight:600;margin:14px 0 4px">Avisos no celular, pelo Blynk</div>
+    <div style="font-size:14px;color:var(--sub)">O celular recebe um aviso se o QR ficar parado por 5 minutos, quando ele voltar e se a máquina ficar muito tempo sem vender. Para a falta de venda, só conta o horário das 7h às 20h.</div>
+    <label for="hiHoras" style="display:block;font-size:14px;margin-top:10px">Avisar depois de quantas horas sem vender? (0 = não avisar)</label>
+    <div style="display:flex;gap:10px;margin-top:6px"><input id="hiHoras" type="number" inputmode="numeric" min="0" max="72" value="6" style="flex:1;min-width:0;min-height:48px;padding:0 12px;border:1px solid var(--linha);border-radius:12px;background:transparent;color:inherit;font-size:16px"><button type="button" id="bHoras" style="min-height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--azul);color:#fff;font-size:16px;font-weight:600">Salvar</button></div>
+    <button type="button" id="bTeste" style="width:100%;min-height:48px;margin-top:12px;border:1px solid var(--linha);border-radius:12px;background:transparent;color:inherit;font-size:16px;font-weight:600">Mandar um aviso de teste</button>
     </details>
   </div>
   <div class="sec">Segurança</div>
@@ -329,7 +346,7 @@ function mostrarVivo(){
   el('vivo').textContent = E.online !== true ? '' : aoVivo() ? 'Ao vivo · atualizado às ' + new Date().toLocaleTimeString('pt-BR') :
     usoHoje() >= LIMITE_DIA ? 'A cada 10 segundos: o tempo ao vivo de hoje acabou' : DIRETO ? 'A cada 10 segundos · toque na tela para ver ao vivo' : 'A cada 10 segundos';
 }
-let ultCmd = 0, DIRETO = true, falhasDireto = 0, ultErro = '';
+let histPede = false, ultCmd = 0, DIRETO = true, falhasDireto = 0, ultErro = '';
 function diag(){ const d = el('diag'); if (d) d.textContent = 'Conexão: ' + (DIRETO ? 'direta no Blynk' : 'pelo Google (mais lenta)') + (ultErro ? ' · ' + ultErro : ''); }
 async function atualizar(){
   clearTimeout(timer);
@@ -363,7 +380,7 @@ async function atualizar(){
     if (vendasAntes && vendas !== vendasAntes) setTimeout(() => { ultHoje = 0; relatorio(); agua(); }, 5000);
     vendasAntes = vendas;
     // avisa a máquina que tem alguém olhando: ela passa a mandar o sensor na hora
-    if (aoVivo() && E.online === true && camposDG()[24] === '1' && Date.now() - ultAviso > 60000 && !reiEm) {
+    if (aoVivo() && E.online === true && +camposDG()[24] >= 1 && !histPede && Date.now() - ultAviso > 60000 && !reiEm) {
       ultAviso = Date.now(); gastar(1); enviar('V5', 'ASSISTINDO:' + Math.floor(ultAviso / 1000)).catch(() => {});
     }
     // economia de mensagens do Blynk: rápido só com água saindo ou logo após um comando; escondida, não consulta
@@ -376,7 +393,7 @@ async function atualizar(){
     timer = setTimeout(atualizar, 2000);
   }
 }
-let DG = ls.get('mx_diag') || '';
+let DG = ls.get('mx_diag') || '', histEm = 0;
 function aplicar(pinos, online){
   const agora = Date.now();
   // o pino V5 traz "status #diagnóstico#problemas": separa para a tela continuar igual
@@ -384,7 +401,8 @@ function aplicar(pinos, online){
     const v = String(pinos.V5), i = v.indexOf(' #');
     if (i >= 0) { ls.set('mx_diag', v.slice(i + 2)); DG = v.slice(i + 2); pinos = Object.assign({}, pinos, { V5: v.slice(0, i) }); }
   }
-  if (pinos && String(pinos.V5 || '').indexOf('ASSISTINDO:') === 0) { pinos = Object.assign({}, pinos); delete pinos.V5; }
+  if (pinos && String(pinos.V5 || '').indexOf('HIST;') === 0) { ls.set('mx_hist', String(pinos.V5)); histEm = Date.now(); }
+  if (pinos && /^(ASSISTINDO:|HISTORICO:|SEMVENDA:|TESTEAVISO:|HIST;)/.test(String(pinos.V5 || ''))) { pinos = Object.assign({}, pinos); delete pinos.V5; }
   if (pinos && String(pinos.V5 || '').indexOf('REINICIAR:') === 0) pinos = Object.assign({}, pinos, { V5: 'Reiniciando' });
   if (online) ls.set('mx_visto', String(agora));
   E.online = online;
@@ -395,7 +413,7 @@ function desenhar(){
   const p = E.pinos;
   const est = el('estado');
   est.classList.toggle('on', E.online === true); est.classList.toggle('off', E.online === false);
-  if (E.online === true) { el('eTit').textContent = 'Máquina online'; el('eSub').textContent = aoVivo() && camposDG()[24] === '1' && camposDG()[13] === '1' ? 'Tem alguém na frente da máquina' : 'Funcionando normalmente'; }
+  if (E.online === true) { el('eTit').textContent = 'Máquina online'; el('eSub').textContent = aoVivo() && +camposDG()[24] >= 1 && camposDG()[13] === '1' ? 'Tem alguém na frente da máquina' : 'Funcionando normalmente'; }
   else if (E.online === false) { const v = Number(ls.get('mx_visto')); el('eTit').textContent = 'Máquina offline'; el('eSub').textContent = v ? 'Última conexão ' + quando(v) : 'Sem sinal da máquina'; }
   else { el('eTit').textContent = 'Sem conexão'; el('eSub').textContent = 'Verifique a internet do celular'; }
 
@@ -710,6 +728,64 @@ async function relatorio(){
     el('rMes').innerHTML = ks.length > 1 ? '<tr><th>Mês</th><th>Moedas</th><th>Pix</th><th>Total</th><th>Água</th></tr>' + ks.map(k => '<tr><td>' + nomes[+k.slice(5) - 1] + '/' + k.slice(2, 4) + '</td><td>' + R(meses[k].m) + '</td><td>' + R(meses[k].p) + '</td><td><b>' + R(meses[k].m + meses[k].p) + '</b></td><td>' + L(meses[k].l) + '</td></tr>').join('') : '';
   } catch (e) { el('rInfo').textContent = 'Não consegui carregar o relatório.'; }
 }
+// Planilha: uma linha por venda e os totais no fim. Feita aqui no aparelho, sem mandar nada para fora.
+el('bPlan').onclick = async () => {
+  const b = el('bPlan'), m = el('planMsg'); if (b.disabled || !SENHA) return;
+  const [de, ate] = intervalo(); b.disabled = true; m.textContent = 'Preparando a planilha…';
+  try {
+    const r = await api({ api: 'dados', senha: SENHA, de: de, ate: ate }); if (r.erro) throw r.erro;
+    const vs = (r.vendas || []).slice().sort((x, y) => new Date(x[0]) - new Date(y[0]));
+    if (!vs.length) { m.textContent = 'Nenhuma venda neste período.'; b.disabled = false; return; }
+    const nome = { moeda: 'Moedas', pix: 'Pix' }, n = (x, c) => x.toFixed(c).replace('.', ','), t = { moeda: [0, 0], pix: [0, 0], l: 0 };
+    const linhas = [['Data', 'Hora', 'Tipo', 'Valor (R$)', 'Segundos de água', 'Litros (aprox.)']];
+    vs.forEach(v => {
+      const d = new Date(v[0]), l = litros(v), val = parseFloat(v[2]) || 0; t.l += l; if (t[v[1]] && nome[v[1]]) { t[v[1]][0]++; t[v[1]][1] += val; }
+      linhas.push([d.toLocaleDateString('pt-BR'), d.toLocaleTimeString('pt-BR'), nome[v[1]] || 'Liberado sem venda', nome[v[1]] ? n(val, 2) : '0,00', isNaN(parseFloat(v[3])) ? '' : String(parseFloat(v[3])).replace('.', ','), n(l, 1)]);
+    });
+    linhas.push([], ['Resumo', '', 'Quantidade', 'Valor (R$)'], ['Moedas', '', t.moeda[0], n(t.moeda[1], 2)], ['Pix', '', t.pix[0], n(t.pix[1], 2)],
+      ['Total', '', t.moeda[0] + t.pix[0], n(t.moeda[1] + t.pix[1], 2)], ['Litros (aprox.)', '', n(t.l, 1)]);
+    const arq = 'MX-Agua_' + de + '_a_' + ate + '.csv', f = new File(['\ufeff' + linhas.map(x => x.join(';')).join('\r\n')], arq, { type: 'text/csv' });
+    const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = arq; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+    m.textContent = 'Planilha pronta: ' + arq;
+  } catch (e) { m.textContent = 'Não consegui montar a planilha. Tente de novo.'; }
+  b.disabled = false;
+};
+
+// Histórico: a máquina guarda e só manda quando a página pede
+const MOTIVOS = { a: 'voltou a energia', b: 'queda de tensão na fonte', c: 'travou e reiniciou sozinha', d: 'erro no programa', e: 'atualização ou reinício do programa', f: 'motivo desconhecido', g: 'Pix sem conexão com o Mercado Pago', h: 'Wi-Fi ficou 10 minutos fora', i: 'tarefa do Pix travou', j: 'tarefa do Blynk travou', k: 'tarefa dos relatórios travou', l: 'reinício de todo dia, às 4h', m: 'reiniciada por esta página', n: 'reiniciada pela página local', z: 'outro motivo' };
+const EVENTOS = { v: n => 'internet voltou depois de ' + n + ' min', w: n => 'sinal do Wi-Fi fraco (-' + n + ' dBm)', x: n => 'QR do Pix parado há ' + n + ' min', y: n => 'QR voltou, ficou ' + n + ' min parado', s: n => n + ' h sem nenhuma venda' };
+function mostrarHist(){
+  const c = (ls.get('mx_hist') || '').split(';'); if (c.length < 5) return;
+  const q = s => s.slice(0, 8) === '00000000' ? 'sem hora' : s.slice(0, 2) + '/' + s.slice(2, 4) + ' às ' + s.slice(4, 6) + ':' + s.slice(6, 8);
+  const lista = (id, itens, vazio) => { const d = el(id); d.textContent = itens.length ? '' : vazio; itens.forEach(x => { const a = document.createElement('div'); a.style.cssText = 'padding:6px 0;border-bottom:1px solid var(--linha)'; a.textContent = x; d.append(a); }); };
+  lista('hiRei', c[3].split(',').filter(x => x).map(x => q(x) + ' · ' + (MOTIVOS[x[8]] || MOTIVOS.z)), 'Nenhum reinício guardado ainda.');
+  lista('hiEv', c[4].split(',').filter(x => x).map(x => q(x) + ' · ' + (EVENTOS[x[8]] ? EVENTOS[x[8]](parseInt(x.slice(9), 10) || 0) : 'evento')), 'Nenhum evento guardado ainda.');
+  if (document.activeElement !== el('hiHoras')) el('hiHoras').value = parseInt(c[1], 10) || 0;
+}
+async function pedirHist(comando, certo){
+  const m = el('hiMsg'); mostrarHist(); if (histPede) return false;
+  if (!(+camposDG()[24] >= 2)) { m.textContent = 'Funciona depois de gravar a V20 com avisos na máquina.'; return false; }
+  if (E.online === false) { m.textContent = 'A máquina está offline. Mostro o último histórico que ela mandou.'; return false; }
+  histPede = true; m.textContent = 'Buscando na máquina…'; let ok = false;
+  try {
+    for (let i = 0; i < 2 && !ok; i++) {
+      const t0 = Date.now(); await enviar('V5', i ? 'HISTORICO:' + Math.floor(t0 / 1000) : comando);
+      while (Date.now() - t0 < 6000 && !ok) { await new Promise(r => setTimeout(r, 900)); await atualizar(); ok = histEm > t0; }
+    }
+  } catch (e) {}
+  histPede = false; if (ok) mostrarHist();
+  m.textContent = ok ? certo : 'A máquina não respondeu. Se a água estiver saindo, espere e tente de novo.';
+  return ok;
+}
+const seg = () => Math.floor(Date.now() / 1000), horaJa = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+el('dHis').addEventListener('toggle', () => { if (el('dHis').open) pedirHist('HISTORICO:' + seg(), 'Atualizado às ' + horaJa() + '.'); });
+el('bHoras').onclick = async () => {
+  const h = parseInt(el('hiHoras').value, 10); if (!(h >= 0 && h <= 72)) { el('hiMsg').textContent = 'Use um número de 0 a 72.'; return; }
+  const ok = await pedirHist('SEMVENDA:' + h + ':' + seg(), 'Conferindo…'); if (!ok) return;
+  const ficou = parseInt((ls.get('mx_hist') || '').split(';')[1], 10); el('hiHoras').value = ficou;
+  el('hiMsg').textContent = ficou !== h ? 'A máquina não aceitou. Tente de novo.' : h ? 'Salvo: avisa depois de ' + h + ' h sem vender.' : 'Salvo: não avisa por falta de venda.';
+};
+el('bTeste').onclick = () => pedirHist('TESTEAVISO:' + seg(), 'Pedido entregue à máquina. O aviso deve chegar no celular em alguns segundos.');
 el('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; per = b.dataset.p; document.querySelectorAll('#chips button').forEach(x => x.classList.toggle('ativo', x === b)); relatorio(); };
 setInterval(() => { if (SENHA && !document.hidden) relatorio(); }, 120000);
 el('fSenha').onsubmit = async e => {
