@@ -807,7 +807,10 @@ el('bTeste').onclick = async () => {
   b.disabled = true; s.textContent = 'Testando pela máquina…';
   try {
     await pedirHist('TESTEAVISO:' + seg(), 'Comando de teste aceito pela máquina.'); const maq = el('hiMsg').textContent;
-    s.textContent = 'Testando direto no Blynk…'; const dir = await avisoDireto('reiniciou', 'TESTE 2 pelo evento Reiniciou'), ven = await avisoDireto('venda', 'TESTE 3 pelo evento das vendas');
+    // o Blynk descarta notificações com menos de 5 s entre elas: dá 12 s entre um teste e outro
+    const espera = async n => { for (let i = 12; i > 0; i--) { s.textContent = 'Teste ' + n + ' de 3 em ' + i + ' s… não feche a página.'; await new Promise(r => setTimeout(r, 1000)); } };
+    await espera(2); const dir = await avisoDireto('reiniciou', 'TESTE 2 pelo evento Reiniciou');
+    await espera(3); const ven = await avisoDireto('venda', 'TESTE 3 pelo evento das vendas');
     s.textContent = '1. Pela máquina: ' + maq + '\n2. Pelo evento Reiniciou: ' + dir + '\n3. Pelo evento das vendas: ' + ven + '\nTeste feito às ' + horaJa() + '. Veja no celular se chegou o TESTE 2 ou o TESTE 3.';
   } finally { b.disabled = false; }
 };
