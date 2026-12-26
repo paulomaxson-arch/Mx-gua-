@@ -794,10 +794,10 @@ el('bHoras').onclick = async () => {
   el('hiMsg').textContent = ficou !== h ? 'A máquina não aceitou. Tente de novo.' : h ? 'Salvo: avisa depois de ' + h + ' h sem vender.' : 'Salvo: não avisa por falta de venda.';
 };
 // Teste em duas partes: pela máquina e direto no Blynk. Assim dá para saber em qual lado o aviso para.
-async function avisoDireto(){
+async function avisoDireto(codigo, texto){
   if (!TOK) return 'sem a chave do Blynk nesta página.';
   try {
-    const r = await fetch(BL + 'logEvent?token=' + encodeURIComponent(TOK) + '&code=reiniciou&description=' + encodeURIComponent('Teste direto da pagina, ' + horaJa()), { cache: 'no-store' });
+    const r = await fetch(BL + 'logEvent?token=' + encodeURIComponent(TOK) + '&code=' + codigo + '&description=' + encodeURIComponent(texto + ', ' + horaJa()), { cache: 'no-store' });
     const t = (await r.text()).split(TOK).join('***').slice(0, 160);
     return r.ok ? 'o Blynk aceitou.' : 'o Blynk recusou (' + r.status + '): ' + t;
   } catch (e) { return 'não consegui falar com o Blynk.'; }
@@ -807,8 +807,8 @@ el('bTeste').onclick = async () => {
   b.disabled = true; s.textContent = 'Testando pela máquina…';
   try {
     await pedirHist('TESTEAVISO:' + seg(), 'Comando de teste aceito pela máquina.'); const maq = el('hiMsg').textContent;
-    s.textContent = 'Testando direto no Blynk…'; const dir = await avisoDireto();
-    s.textContent = '1. Pela máquina: ' + maq + '\n2. Direto no Blynk: ' + dir + '\nTeste feito às ' + horaJa() + '. Veja no celular qual dos dois avisos chegou.';
+    s.textContent = 'Testando direto no Blynk…'; const dir = await avisoDireto('reiniciou', 'TESTE 2 pelo evento Reiniciou'), ven = await avisoDireto('venda', 'TESTE 3 pelo evento das vendas');
+    s.textContent = '1. Pela máquina: ' + maq + '\n2. Pelo evento Reiniciou: ' + dir + '\n3. Pelo evento das vendas: ' + ven + '\nTeste feito às ' + horaJa() + '. Veja no celular se chegou o TESTE 2 ou o TESTE 3.';
   } finally { b.disabled = false; }
 };
 el('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; per = b.dataset.p; document.querySelectorAll('#chips button').forEach(x => x.classList.toggle('ativo', x === b)); relatorio(); };
