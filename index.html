@@ -105,6 +105,7 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
 <main>
   <div class="alerta" id="alerta" role="alert"></div>
   <div class="estado" id="estado"><i></i><div><b id="eTit">Conectando…</b><span id="eSub">buscando a máquina</span></div></div>
+  <div id="vivo" style="font-size:13px;opacity:.75;margin:6px 4px 0;min-height:18px"></div>
 
   <div class="sec">Água</div>
   <div class="item" id="iAgua">
@@ -314,6 +315,20 @@ async function carregarHoje(){
   } catch (e) { ultHoje = Date.now() - 45000; }
   finally { carregandoHoje = false; }
 }
+// Ao vivo: 1 consulta por segundo enquanto a pessoa usa a página. Cada consulta gasta uma mensagem do plano do Blynk
+// (100 mil por mês no grátis), por isso volta a 10 s depois de 5 min sem toque ou de 2.000 consultas no dia neste aparelho.
+const VIVO_MS = 300000, LIMITE_DIA = 2000;
+let vivoAte = Date.now() + VIVO_MS, ultOnline = 0, ultAviso = 0, vendasAntes = '';
+const usoHoje = () => { const [d, n] = (ls.get('mx_uso') || '').split(':'); return d === new Date().toDateString() ? parseInt(n, 10) || 0 : 0; };
+const gastar = n => ls.set('mx_uso', new Date().toDateString() + ':' + (usoHoje() + n));
+const aoVivo = () => DIRETO && !document.hidden && E.online !== false && Date.now() < vivoAte && usoHoje() < LIMITE_DIA;
+function acordar(){ const dormia = !aoVivo(); vivoAte = Date.now() + VIVO_MS; if (dormia && SENHA && aoVivo()) atualizar(); }
+document.addEventListener('pointerdown', acordar);
+document.addEventListener('scroll', () => { vivoAte = Date.now() + VIVO_MS; }, { passive: true });
+function mostrarVivo(){
+  el('vivo').textContent = E.online !== true ? '' : aoVivo() ? 'Ao vivo · atualizado às ' + new Date().toLocaleTimeString('pt-BR') :
+    usoHoje() >= LIMITE_DIA ? 'A cada 10 segundos: o tempo ao vivo de hoje acabou' : DIRETO ? 'A cada 10 segundos · toque na tela para ver ao vivo' : 'A cada 10 segundos';
+}
 let ultCmd = 0, DIRETO = true, falhasDireto = 0, ultErro = '';
 function diag(){ const d = el('diag'); if (d) d.textContent = 'Conexão: ' + (DIRETO ? 'direta no Blynk' : 'pelo Google (mais lenta)') + (ultErro ? ' · ' + ultErro : ''); }
 async function atualizar(){
@@ -323,11 +338,14 @@ async function atualizar(){
     if (DIRETO) {
       if (Date.now() - ultHoje > 60000) carregarHoje();
       const q = 'token=' + encodeURIComponent(TOK);
+      const verOnline = E.online !== true || Date.now() - ultOnline > 15000;   // a conexão muda pouco: confere a cada 15 s
+      gastar(verOnline ? 2 : 1);
       const [on, j] = await Promise.all([
-        fetch(BL + 'isHardwareConnected?' + q, { cache: 'no-store' }).then(x => { if (!x.ok) throw 'Blynk ' + x.status; return x.text(); }),
+        !verOnline ? 'true' : fetch(BL + 'isHardwareConnected?' + q, { cache: 'no-store' }).then(x => { if (!x.ok) throw 'Blynk ' + x.status; return x.text(); }),
         fetch(BL + 'get?' + q + '&V1&V2&V5&V6&V7&V8&V9&V14', { cache: 'no-store' }).then(x => { if (!x.ok) throw 'Blynk ' + x.status; return x.json(); })
       ]);
       const p = {}; for (const k in j) p[k] = String(Array.isArray(j[k]) ? j[k][0] : j[k]);
+      if (verOnline) ultOnline = Date.now();
       aplicar(p, on.trim() === 'true'); falhasDireto = 0; ultErro = '';
       if (!E.horas || Date.now() - E.horas > 300000) {   // horários da lâmpada mudam pouco
         E.horas = Date.now();
@@ -339,10 +357,18 @@ async function atualizar(){
       if (r.hoje) { H = r.hoje; ultHoje = Date.now(); }
       aplicar(r.pinos, r.online); ultErro = '';
     }
-    desenhar(); diag();
+    desenhar(); diag(); diagnostico(); quadroQr(); mostrarVivo();
+    // venda nova: busca os valores e os litros sem esperar o próximo ciclo
+    const vendas = E.pinos.V6 + '/' + E.pinos.V7;
+    if (vendasAntes && vendas !== vendasAntes) setTimeout(() => { ultHoje = 0; relatorio(); agua(); }, 5000);
+    vendasAntes = vendas;
+    // avisa a máquina que tem alguém olhando: ela passa a mandar o sensor na hora
+    if (aoVivo() && E.online === true && camposDG()[24] === '1' && Date.now() - ultAviso > 60000 && !reiEm) {
+      ultAviso = Date.now(); gastar(1); enviar('V5', 'ASSISTINDO:' + Math.floor(ultAviso / 1000)).catch(() => {});
+    }
     // economia de mensagens do Blynk: rápido só com água saindo ou logo após um comando; escondida, não consulta
     const ativo = (E.pinos.V5 || '').indexOf('Liberando') === 0 || Date.now() - ultCmd < 60000;
-    if (!document.hidden) timer = setTimeout(atualizar, ativo ? 2000 : 10000);
+    if (!document.hidden) timer = setTimeout(atualizar, aoVivo() ? 1000 : ativo ? 2000 : 10000);
   } catch (e) {
     ultErro = 'falha: ' + (e && e.message ? e.message : e);
     if (DIRETO && ++falhasDireto >= 2) { DIRETO = false; ultErro = 'Blynk direto bloqueado, usando Google'; }
@@ -358,6 +384,7 @@ function aplicar(pinos, online){
     const v = String(pinos.V5), i = v.indexOf(' #');
     if (i >= 0) { ls.set('mx_diag', v.slice(i + 2)); DG = v.slice(i + 2); pinos = Object.assign({}, pinos, { V5: v.slice(0, i) }); }
   }
+  if (pinos && String(pinos.V5 || '').indexOf('ASSISTINDO:') === 0) { pinos = Object.assign({}, pinos); delete pinos.V5; }
   if (pinos && String(pinos.V5 || '').indexOf('REINICIAR:') === 0) pinos = Object.assign({}, pinos, { V5: 'Reiniciando' });
   if (online) ls.set('mx_visto', String(agora));
   E.online = online;
@@ -368,7 +395,7 @@ function desenhar(){
   const p = E.pinos;
   const est = el('estado');
   est.classList.toggle('on', E.online === true); est.classList.toggle('off', E.online === false);
-  if (E.online === true) { el('eTit').textContent = 'Máquina online'; el('eSub').textContent = 'Funcionando normalmente'; }
+  if (E.online === true) { el('eTit').textContent = 'Máquina online'; el('eSub').textContent = aoVivo() && camposDG()[24] === '1' && camposDG()[13] === '1' ? 'Tem alguém na frente da máquina' : 'Funcionando normalmente'; }
   else if (E.online === false) { const v = Number(ls.get('mx_visto')); el('eTit').textContent = 'Máquina offline'; el('eSub').textContent = v ? 'Última conexão ' + quando(v) : 'Sem sinal da máquina'; }
   else { el('eTit').textContent = 'Sem conexão'; el('eSub').textContent = 'Verifique a internet do celular'; }
 
@@ -566,7 +593,7 @@ function quadroQr(){
       ['Reposto desde que ligou', desde + (desde === '1' ? ' vez' : ' vezes')], ['Reposto no total', total + (total === '1' ? ' vez' : ' vezes')]
     ], offline ? 'var(--sub)' : vale ? 'var(--verde)' : 'var(--verm)');
     res.textContent = offline ? 'Máquina offline' : vale ? 'QR valendo' : vazio ? 'QR vazio, repondo' : 'QR sem confirmação';
-    msg.textContent = offline ? 'A máquina está offline: o QR não libera água agora. Estes são os últimos dados que ela mandou.' : 'A máquina avisa a cada 5 minutos ou quando algo muda.';
+    msg.textContent = offline ? 'A máquina está offline: o QR não libera água agora. Estes são os últimos dados que ela mandou.' : 'A máquina avisa na hora com esta página aberta, ou a cada 5 minutos.';
     const itens = (ultimas || '').split(',').filter(v => /^\d{10}[ca]$/.test(v)); repo.textContent = itens.length ? '' : 'Nenhuma ainda.';
     itens.forEach(v => { const a = document.createElement('div'); a.style.padding = '5px 0'; a.textContent = quandoQr(v) + ' · ' + (v[10] === 'c' ? 'caixa estava vazio' : 'pedido antigo terminou'); repo.append(a); });
   } catch (e) { msg.textContent = 'Não consegui mostrar o QR agora.'; }
@@ -605,7 +632,7 @@ function diagnostico(){
       b.textContent = l[0]; c.textContent = l[1]; a.append(b, c); lista.append(a);
     });
     el('dgRes').textContent = offline ? 'Máquina offline' : d.pix === 'ok' ? 'Pix funcionando' : 'Pix falhando';
-    msg.textContent = offline ? 'A máquina está offline: estes são os últimos dados que ela mandou.' : 'A máquina atualiza estes dados a cada 5 a 10 minutos ou quando algo muda.';
+    msg.textContent = offline ? 'A máquina está offline: estes são os últimos dados que ela mandou.' : 'Com esta página aberta, a máquina avisa sensor, botão e campainha na hora.';
     const hs = el('dgHist'), itens = (hist || '').split('|').filter(v => v).map(v => v.replace(/@[1-6]/g, x => FRASES[x])); hs.textContent = itens.length ? '' : 'Nenhum problema guardado.';
     itens.forEach(v => { const a = document.createElement('div'); a.style.padding = '5px 0'; a.textContent = v; hs.append(a); });
   } catch (e) { msg.textContent = 'Não consegui mostrar o diagnóstico agora.'; }
