@@ -516,6 +516,7 @@ el('bReini').onclick = async () => {
   if (reiEm) return;
   if (camposDG().length < 24) { m.textContent = 'Este botão funciona depois de gravar a V20 completa na máquina.'; return; }
   if (E.online === false) { m.textContent = 'A máquina está offline: o pedido não chega até ela. Só desligando e ligando na tomada.'; return; }
+  if (/credito/.test(E.pinos.V5 || '')) { m.textContent = 'Tem crédito de moeda na máquina (' + (/credito (R\$ [\d.]+)/.exec(E.pinos.V5) || ['', ''])[1].replace('.', ',') + '). Ela só reinicia depois que o crédito for usado, para o cliente não perder o dinheiro.'; return; }
   if (Date.now() > reiArmado) {
     reiArmado = Date.now() + 5000; b.textContent = 'Toque de novo para reiniciar';
     setTimeout(() => { if (!reiEm) b.textContent = 'Reiniciar a máquina'; }, 5100); return;
@@ -526,7 +527,7 @@ el('bReini').onclick = async () => {
   ultCmd = Date.now();
   const espera = setInterval(() => {
     const c = camposDG();
-    if (DG !== antes && c[2] === 'reinicio pelo aplicativo' && parseInt(c[1], 10) < 180) { clearInterval(espera); fimRei('A máquina reiniciou e já está de volta.'); }
+    if (DG !== antes && c[2] === 'reinicio pelo aplicativo' && parseInt(c[1], 10) < 180) { clearInterval(espera); fimRei('A máquina reiniciou e já está de volta. Voltou às ' + horaJa() + '.'); setTimeout(renovarHist, 3000); }
     else if (Date.now() - reiEm > 240000) { clearInterval(espera); fimRei('A máquina não confirmou o reinício. Veja se ela está online e tente de novo.'); }
   }, 1000);
 };
@@ -535,6 +536,7 @@ el('bAtu').onclick = async () => {
   const b = el('bAtu'); if (b.disabled) return;
   b.disabled = true; b.textContent = 'Atualizando…'; clearTimeout(timer); ultHoje = 0; ultErro = '';
   await Promise.all([atualizar(), relatorio(), agua()]).catch(() => {});
+  if (!ultErro) renovarHist();
   diagnostico(); quadroQr();
   const h = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   aviso(ultErro ? 'Não consegui falar com a máquina. Tente de novo.' : 'Atualizado às ' + h);
@@ -786,7 +788,8 @@ async function pedirHist(comando, certo){
   return ok && (aceitou || comando.indexOf('HISTORICO') === 0);
 }
 const seg = () => Math.floor(Date.now() / 1000), horaJa = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-el('dHis').addEventListener('toggle', () => { if (el('dHis').open) pedirHist('HISTORICO:' + seg(), 'Atualizado às ' + horaJa() + '.'); });
+const renovarHist = () => { if (el('dHis').open) return pedirHist('HISTORICO:' + seg(), 'Atualizado às ' + horaJa() + '.'); };
+el('dHis').addEventListener('toggle', renovarHist);
 el('bHoras').onclick = async () => {
   const h = parseInt(el('hiHoras').value, 10); if (!(h >= 0 && h <= 72)) { el('hiMsg').textContent = 'Use um número de 0 a 72.'; return; }
   const ok = await pedirHist('SEMVENDA:' + h + ':' + seg(), 'Conferindo…'); if (!ok) return;
