@@ -403,7 +403,8 @@ function aplicar(pinos, online){
     if (i >= 0) { ls.set('mx_diag', v.slice(i + 2)); DG = v.slice(i + 2); pinos = Object.assign({}, pinos, { V5: v.slice(0, i) }); }
   }
   if (pinos && String(pinos.V5 || '').indexOf('HIST;') === 0) { ls.set('mx_hist', String(pinos.V5)); histEm = Date.now(); }
-  if (pinos && /^(ASSISTINDO:|HISTORICO:|SEMVENDA:|TESTEAVISO:|HIST;)/.test(String(pinos.V5 || ''))) { pinos = Object.assign({}, pinos); delete pinos.V5; }
+  if (pinos && String(pinos.V5 || '').indexOf('REI;') === 0) REI = String(pinos.V5).split(';');
+  if (pinos && /^(ASSISTINDO:|HISTORICO:|SEMVENDA:|TESTEAVISO:|HIST;|REI;)/.test(String(pinos.V5 || ''))) { pinos = Object.assign({}, pinos); delete pinos.V5; }
   if (pinos && String(pinos.V5 || '').indexOf('REINICIAR:') === 0) pinos = Object.assign({}, pinos, { V5: 'Reiniciando' });
   if (online) ls.set('mx_visto', String(agora));
   E.online = online;
@@ -509,7 +510,7 @@ el('bAgua').onclick = () => {
   else { armado = Date.now() + 4000; desenhar(); setTimeout(desenhar, 4100); }
 };
 // Reiniciar: escreve o pedido no pino do status. Só diz que reiniciou quando a máquina confirmar.
-let reiArmado = 0, reiEm = 0;
+let reiArmado = 0, reiEm = 0, REI = null;
 const camposDG = () => DG.split('#')[0].split(';');
 el('bReini').onclick = async () => {
   const b = el('bReini'), m = el('reiMsg');
@@ -526,12 +527,34 @@ el('bReini').onclick = async () => {
   // O pedido pode se perder se a máquina estiver reconectando. Então: manda, pergunta se ela está viva e,
   // se ela responder que continua ligada desde antes, manda de novo (até 5 vezes). Sem resposta, só pergunta.
   const dorme = t => new Promise(r => setTimeout(r, t)), via = () => DIRETO ? 'direto no Blynk' : 'pelo Google';
-  let visto = DG, pedidos = 0, respostas = 0, mandar = true;
-  const manda = async v => { try { await enviar('V5', v + Math.floor(Date.now() / 1000)); return true; } catch (e) { return false; } };
+  let visto = DG, pedidos = 0, respostas = 0, mandar = true, acerto = 0, aceitou = 0;
+  const manda = async v => { try { await enviar('V5', v + Math.floor(Date.now() / 1000 + acerto)); return true; } catch (e) { return false; } };
+  // A máquina recusa pedido com mais de 2 min de diferença no relógio: pega a hora dela e usa essa hora no pedido
+  m.textContent = 'Conferindo a hora da máquina…';
+  await manda('ASSISTINDO:');
+  for (let k = 0; k < 8 && DG === visto; k++) { await dorme(1000); await atualizar(); }
+  if (DG !== visto) {
+    visto = DG; const h = camposDG()[19] || '', ano = new Date().getFullYear();
+    if (/^\d{8}$/.test(h)) {                       // DDMMHHMM no horário de Brasília (UTC-3)
+      const dif = Date.UTC(ano, +h.slice(2, 4) - 1, +h.slice(0, 2), +h.slice(4, 6) + 3, +h.slice(6, 8), 30) / 1000 - Date.now() / 1000;
+      if (Math.abs(dif) > 60 && Math.abs(dif) < 5e6) acerto = dif;
+    }
+  }
   while (Date.now() - reiEm < 240000) {
     if (mandar && pedidos < 5) {
+      REI = null;
       if (await manda('REINICIAR:')) { pedidos++; m.textContent = 'Pedido ' + pedidos + ' enviado às ' + horaJa() + '. Leva cerca de 1 minuto.'; }
-      mandar = false; await dorme(14000);          // a máquina olha o pedido a cada 10 s
+      mandar = false;
+      for (let k = 0; k < 14 && !REI; k++) { await dorme(1000); await atualizar(); }
+      if (REI) {                                   // a máquina nova responde o que vai fazer
+        const cod = REI[1];
+        if (cod === 'c') { fimRei('A máquina não reiniciou porque tem crédito de moeda. Ela só reinicia depois que o crédito for usado, para o cliente não perder o dinheiro.'); return; }
+        if (cod === 'f') { fimRei('A máquina está gravando um programa novo. Tente de novo daqui a pouco.'); return; }
+        if (cod === 'r') { acerto = parseInt(REI[2], 10) - Date.now() / 1000; mandar = true; continue; }   // relógios diferentes: usa a hora da máquina
+        aceitou = Date.now();
+        m.textContent = cod === 'a' ? 'Tem água saindo. A máquina vai reiniciar quando terminar.' : 'A máquina aceitou e está reiniciando…';
+        await dorme(cod === 'a' ? 5000 : 10000);
+      }
     }
     await manda('ASSISTINDO:');
     for (let k = 0; k < 6 && DG === visto; k++) { await dorme(1000); await atualizar(); }
@@ -539,10 +562,11 @@ el('bReini').onclick = async () => {
     visto = DG; respostas++;
     const c = camposDG(), ligada = parseInt(c[1], 10), passou = (Date.now() - reiEm) / 1000;
     if (ligada < passou + 5) { fimRei('A máquina reiniciou e já está de volta. Voltou às ' + horaJa() + '.'); setTimeout(renovarHist, 3000); return; }
+    if (aceitou) { if (Date.now() - aceitou < 60000 || /^Liberando/.test(E.pinos.V5 || '')) { await dorme(3000); continue; } aceitou = 0; }
     if (pedidos >= 5) break;
     mandar = true;
   }
-  fimRei(respostas ? 'A máquina respondeu, mas não reiniciou. Mandei ' + pedidos + ' pedidos, ' + via() + '. Ligada há ' + dur(camposDG()[1]) + '. Mande uma foto desta mensagem.'
+  fimRei(respostas ? 'A máquina respondeu, mas não reiniciou. Mandei ' + pedidos + ' pedidos, ' + via() + (acerto ? ', com a hora da máquina' : '') + '. Ligada há ' + dur(camposDG()[1]) + '. Mande uma foto desta mensagem.'
     : 'A máquina não respondeu a nenhum pedido (' + via() + '). Veja se ela está online e tente de novo.');
 };
 // Atualizar: busca de novo a situação da máquina, as vendas e os relatórios, sem recarregar a página
