@@ -643,7 +643,7 @@ function quadroQr(){
     }
     const [cod, idade, igual, desde, total, hora, ultimas] = c.slice(14, 21), offline = E.online === false;
     const vale = cod === '200', vazio = cod === '404';
-    const qr = vale ? 'VALENDO' : vazio ? 'VAZIO: pode ser alguém pagando. Se não for, a máquina repõe em até 3 min' : cod === '0' ? 'ainda não conferido' : 'sem resposta do Mercado Pago (código ' + cod + ')';
+    const qr = vale ? 'VALENDO' : vazio ? 'VAZIO, a máquina está repondo' : cod === '0' ? 'ainda não conferido' : 'sem resposta do Mercado Pago (código ' + cod + ')';
     linhasEm(lista, [
       [offline ? 'QR no último aviso' : 'QR', qr],
       ['Informado pela máquina em', hora.length === 8 ? quandoQr(hora) : 'sem relógio'],
@@ -651,7 +651,7 @@ function quadroQr(){
       ['Pedido do caixa é o da máquina', !vale ? '—' : igual === '1' ? 'sim' : 'trocando'],
       ['Reposto desde que ligou', desde + (desde === '1' ? ' vez' : ' vezes')], ['Reposto no total', total + (total === '1' ? ' vez' : ' vezes')]
     ], offline ? 'var(--sub)' : vale ? 'var(--verde)' : 'var(--verm)');
-    res.textContent = offline ? 'Máquina offline' : vale ? 'QR valendo' : vazio ? 'QR vazio: alguém pagando ou repondo' : 'QR sem confirmação';
+    res.textContent = offline ? 'Máquina offline' : vale ? 'QR valendo' : vazio ? 'QR vazio, repondo' : 'QR sem confirmação';
     msg.textContent = offline ? 'A máquina está offline: o QR não libera água agora. Estes são os últimos dados que ela mandou.' : 'A máquina avisa na hora com esta página aberta, ou a cada 5 minutos.';
     const itens = (ultimas || '').split(',').filter(v => /^\d{10}[ca]$/.test(v)); repo.textContent = itens.length ? '' : 'Nenhuma ainda.';
     itens.forEach(v => { const a = document.createElement('div'); a.style.padding = '5px 0'; a.textContent = quandoQr(v) + ' · ' + (v[10] === 'c' ? 'caixa estava vazio' : 'pedido antigo terminou'); repo.append(a); });
